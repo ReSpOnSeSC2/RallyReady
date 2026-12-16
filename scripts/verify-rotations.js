@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, "..");
 const context = vm.createContext({});
 context.window = context;
 for (const file of ["i18n", "i18n-ui", "i18n-positions", "rotations", "rotations-practice", "positions-data",
-  "positions", "diagram-images", "rotations-guide", "extras-build", "extras-data-5"]) {
+  "positions", "diagram-images", "rotations-reasons", "rotations-guide", "extras-build", "extras-data-5"]) {
   const filename = path.join(root, "js", file + ".js");
   vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
 }
@@ -86,6 +86,45 @@ function checkPlayer(f, p, serving, label) {
     assert.ok(Number.isFinite(x) && x > 0 && x < 9, label + " sideline bounds");
     assert.ok(Number.isFinite(y) && (server ? y > 9 : y > 0 && y < 9), label + " net and end line");
   });
+}
+
+function checkBreakdown(f, r, serving, label) {
+  const a = en.breakdown(f, r, serving);
+  const b = ro.breakdown(f, r, serving);
+  translated(a.title, b.title, label + " formation name");
+  translated(a.insight, b.insight, label + " formation explanation");
+  const active = labels(f.players);
+  const onCourt = text => codes(text).every(code => active.includes(code));
+  assert.ok(onCourt(a.title) && onCourt(a.insight), label + " active formation");
+  for (const data of [a, b]) {
+    assert.equal(data.total, serving ? 5 : 7, label + " overlap count");
+    assert.equal(data.passed, data.total, label + " passed comparisons");
+    assert.equal(data.serverOK, serving ? true : undefined, label + " separate service check");
+    assert.deepEqual(Array.from(data.rows, row => row.p.zone), zones, label + " six zone rows");
+    assert.equal(new Set(data.rows.map(row => row.why)).size, 6, label + " distinct reasons");
+  }
+  for (const [i, { p, rule, why }] of a.rows.entries()) {
+    const tag = label + " " + p.label;
+    assert.equal(p, f.players[i], tag + " player");
+    assert.equal(rule, en.relative(p, f, serving), tag + " same rule as the player dialog");
+    translated(rule, b.rows[i].rule, tag + " rule");
+    translated(why, b.rows[i].why, tag + " reason");
+    assert.ok(codes(why).includes(p.label) && onCourt(why), tag + " active players in reason");
+    const at = z => f.by(z).label;
+    if (serving && p.zone === 1) {
+      assert.match(rule, /behind the end line/);
+      continue;
+    }
+    const expected = {
+      4: "left of " + at(3) + ", in front of " + at(5),
+      3: "between " + at(4) + " and " + at(2) + ", in front of " + at(6),
+      2: "right of " + at(3) + (serving ? "" : ", in front of " + at(1)),
+      5: "left of " + at(6) + ", behind " + at(4),
+      6: (serving ? "right of " + at(5) : "between " + at(5) + " and " + at(1)) + ", behind " + at(3),
+      1: "right of " + at(6) + ", behind " + at(2)
+    };
+    assert.equal(rule, "Stay " + expected[p.zone] + ".", tag + " required positioning");
+  }
 }
 
 // Sweep both axes separately at every 5 cm tick. Every order or boundary
@@ -224,6 +263,7 @@ for (const [index, court] of rotations.entries()) {
     const label = "R" + r + (serving ? " serving" : " receiving") + (libero ? " with L" : "");
     const f = model.formation(r, serving, libero);
     checkAssignments(f, r, serving, libero, label);
+    checkBreakdown(f, r, serving, label);
     checkMotion(f, r, serving, label);
     const practice = RR.rotationsPractice.validate(f, serving, false);
     assert.ok(practice.ok && practice.issues.length === 0, label + " clean practice example");
@@ -243,6 +283,9 @@ for (const [index, court] of rotations.entries()) {
       const original = player.steps[1];
       player.steps[1] = check.second ? check.second.steps[1] : [4.5, 9];
       assert.ok(model.alignment(f, serving).some(c => !c.ok), label + " rejects an overlap or line fault");
+      const invalid = en.breakdown(f, r, serving);
+      if (check.second) assert.ok(invalid.passed < invalid.total, label + " shows failed overlap");
+      else assert.equal(invalid.serverOK, false, label + " shows failed service check");
       player.steps[1] = original;
     }
     assert.deepEqual(Array.from(f.players, p => p.zone), zones, label + " zone order");

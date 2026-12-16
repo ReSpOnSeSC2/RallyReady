@@ -4,6 +4,7 @@ window.RR = window.RR || {};
 RR.rotationsGuide = function (ro) {
   "use strict";
   const t = (en, rom) => ro ? rom : en;
+  const reason = RR.rotationsReasons(ro);
   const roleNames = {
     S: t("Setter", "Ridicător"), OPP: t("Opposite", "Opus"),
     OH: t("Outside hitter", "Extremă"), MB: t("Middle blocker", "Centru"), L: "Libero"
@@ -56,7 +57,15 @@ RR.rotationsGuide = function (ro) {
       "Servește din spatele liniei de fund, între prelungirile liniilor laterale. Nu călca linia la lovitură sau la desprindere.");
     const directions = ro ? {left: "la stânga de", right: "la dreapta de", ahead: "în fața lui", behind: "în spatele lui"} :
       {left: "left of", right: "right of", ahead: "in front of", behind: "behind"};
-    return t("Stay ", "Rămâi ") + links.map(([d, z]) => directions[d] + " " + f.by(z).label).join(", ") + ".";
+    const left = links.find(([d]) => d === "right");
+    const right = links.find(([d]) => d === "left");
+    const parts = [];
+    if (left && right) parts.push(t("between ", "între ") + f.by(left[1]).label + t(" and ", " și ") + f.by(right[1]).label);
+    for (const [d, z] of links) {
+      if (left && right && (d === "left" || d === "right")) continue;
+      parts.push(directions[d] + " " + f.by(z).label);
+    }
+    return t("Stay ", "Rămâi ") + parts.join(", ") + ".";
   }
 
   const receive = [
@@ -166,5 +175,39 @@ RR.rotationsGuide = function (ro) {
     };
   }
 
-  return { t, name, zone, spots, row, roles, basics, relative, assignment, lesson };
+  // Describe the worked example at the hit, regardless of the animation frame.
+  // A zone is a place in the service order. Passing and blocking lanes can differ.
+  function breakdown(f, r, serving) {
+    const at = z => f.by(z).label;
+    const checks = RR.rotations.alignment(f, serving);
+    const overlaps = checks.filter(check => check.second);
+    const service = checks.find(check => check.axis === "serve");
+    const title = serving ? [
+      t("The two ends switch", "Jucătorii de la margini schimbă locurile"),
+      t("A switch on the right", "Schimb în dreapta"),
+      t("A switch on the left", "Schimb în stânga")
+    ][(r - 1) % 3] : [
+      t("OH1 passes on the right", "OH1 preia în dreapta"),
+      t("S starts just behind OPP", "S pornește chiar în spatele lui OPP"),
+      t("A shortcut from left back", "Un drum scurt din stânga spate"),
+      t("The left-side stack", "Prima linie se grupează în stânga"),
+      t("OPP steps out of the pass", "OPP iese din preluare"),
+      t("OH1 passes on the left", "OH1 preia în stânga")
+    ][r - 1];
+    const insight = serving ? [
+      t(`Wait for ${at(1)} to hit the serve. ${at(4)} crosses along the net to block on the right. ${at(2)} goes behind ${at(3)} to block on the left.`,
+        `Așteaptă ca ${at(1)} să servească. ${at(4)} trece pe lângă fileu la blocaj în dreapta. ${at(2)} trece prin spatele lui ${at(3)} la blocaj în stânga.`),
+      t(`${at(4)} holds the left side. As soon as ${at(1)} serves, ${at(3)} moves right along the net and ${at(2)} slips behind to block in the middle.`,
+        `${at(4)} rămâne în stânga. Imediat ce ${at(1)} servește, ${at(3)} trece în dreapta pe lângă fileu și ${at(2)} trece prin spate la blocaj în centru.`),
+      t(`${at(2)} holds the right side. Once ${at(1)} serves, ${at(3)} moves left along the net and ${at(4)} steps behind to block in the middle.`,
+        `${at(2)} rămâne în dreapta. După ce ${at(1)} servește, ${at(3)} trece în stânga pe lângă fileu și ${at(4)} trece prin spate la blocaj în centru.`)
+    ][(r - 1) % 3] : receive[r - 1];
+    return {
+      title, insight, passed: overlaps.filter(check => check.ok).length, total: overlaps.length,
+      serverOK: service?.ok,
+      rows: f.players.map(p => ({ p, rule: relative(p, f, serving), why: reason(p, f, r, serving) }))
+    };
+  }
+
+  return { t, name, zone, spots, row, roles, basics, relative, reason, breakdown, assignment, lesson };
 };

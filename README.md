@@ -112,7 +112,11 @@ The lesson uses an example team, so you can start before creating a roster.
    is front or back after contact. In **Move players**, drag a dot or select one and tap a
    spot, or use the arrow keys. Green shows the allowed area for her stance
    with her teammates in place. Close the board to discard practice moves.
-3. Practise a side-out. If you win on the opponent's serve in R1, select **R2**.
+3. Choose **Why these positions?** under the court. Compare each player's
+   zone and required order at service contact with the reason for her spot.
+   Use the arrows to change rotations, switch between **Receiving** and
+   **Serving**, or toggle **Libero**. Tap a player for her next move.
+4. Practise a side-out. If you win on the opponent's serve in R1, select **R2**.
    OH1 moves from zone 2 to 1 to serve and S moves to 6. Win again on your own
    serve and stay in R2. Use **Quiz** to test your calls or print all six
    rotations for the gym.
