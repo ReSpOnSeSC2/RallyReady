@@ -286,7 +286,7 @@ async function verifyReleaseLifecycle() {
   documentBody = html;
   await fire("install");
   ok(skipped === 1, "worker requests activation after installing its core shell");
-  const boardAssets = ["huddle", "libero", "maple", "pass", "players", "serve", "set"]
+  const boardAssets = ["huddle", "maple", "pass", "serve", "set"]
     .map(name => new URL("images/rotations/" + name + ".webp", scope).href);
   ok(network.every((url) => !/\/(images|models|vendor)\//.test(url) || boardAssets.includes(url)),
     "large demos do not delay worker installation");

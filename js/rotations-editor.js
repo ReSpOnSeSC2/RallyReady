@@ -20,10 +20,11 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
   const options = [1,2,3,4,5,6].map(r => btn("re-tab", "R" + r, () => setup({r})));
   const scenarios = [t("Receiving","Preluare"),t("Serving","Serviciu")].map((s,i) =>
     btn("rt-mode", s, () => setup({serving:!!i})));
-  const markers = btn("rt-markers", [icon("markers",16), t("Markers","Simboluri")], () => {
-    state.markers = !state.markers;
-    draw();
+  const feet = btn("re-feet", t("Show feet", "Urme"), () => {
+    const visible = el.classList.toggle("show-feet");
+    pressed(feet, visible);
   });
+  feet.setAttribute("aria-pressed","false");
   const libero = btn("re-libero", "Libero", () => setup({libero:!state.libero}));
   const reset = btn("re-reset", [icon("rotate",17), t("Reset", "Refă")], () => {
     const original = RR.rotations.formation(state.r, state.serving, state.libero);
@@ -50,7 +51,7 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     h("div", {class:"re-main"}, [
       h("div", {class:"re-tabs", role:"group", "aria-label":t("Rotation","Rotație")}, options),
       el,
-      h("div", {class:"re-tools"}, [undo, reset, markers])
+      h("div", {class:"re-tools"}, [undo, reset, feet])
     ]),
     h("div", {class:"re-side"}, [
       h("div", {class:"re-situation"}, [h("div", {class:"rt-scenarios"}, scenarios), libero]),
@@ -61,8 +62,8 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
         txt("summary",t("How to use this court","Cum folosești terenul")),
         txt("p", help + " " + t("Use the arrow keys on a player to move 5 cm at a time. Hold Shift for 50 cm.",
           "Folosește săgețile pentru pași de 5 cm. Cu Shift, pasul este de 50 cm.")),
-        txt("p", t("Check the white footprints at service contact. Everyone uses the same example stance, 80 cm across and 26 cm deep. The shaded area shows where the centre of that stance can go with the other five fixed.",
-          "La lovitura de serviciu, verifică urmele albe. Toți folosesc o poziție de 80 cm lățime și 26 cm adâncime. Zona colorată arată unde se poate afla centrul poziției cu ceilalți cinci pe loc.")),
+        txt("p", t("Select Show feet to check the white footprints at contact. The center of the dot is the center of an example stance, 80 cm across and 26 cm deep. Green shows where that center can go with the other five fixed.",
+          "Apasă Urme pentru a vedea poziția picioarelor la serviciu. Centrul punctului reprezintă centrul unei poziții de 80 cm lățime și 26 cm adâncime. Zona verde arată unde se poate afla centrul poziției cu ceilalți cinci pe loc.")),
         txt("p", t("Numbers stay with the starting zones. Reset restores this example. Close to discard practice moves and return to your lesson.",
           "Cifrele arată zonele inițiale. Refă restabilește exemplul. Închide pentru a renunța la mutări și a reveni la lecție."))
       ])
@@ -97,9 +98,9 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     options.forEach((button,i) => pressed(button, i + 1 === state.r));
     scenarios.forEach((button,i) => pressed(button, !!i === state.serving));
     pressed(libero, state.libero);
-    pressed(markers, state.markers);
     for (const [i, p] of f.players.entries()) {
       roster[i].textContent = p.label;
+      roster[i].dataset.position = pieces[p.role].dataset.position;
       roster[i].setAttribute("aria-label", name(p.label) + " · " + zone(p.zone));
       pressed(roster[i], active === p);
       pressed(pieces[p.role], active === p);

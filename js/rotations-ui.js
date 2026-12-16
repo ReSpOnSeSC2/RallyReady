@@ -5,13 +5,13 @@ RR.rotationsUI = (function () {
   "use strict";
   const h = RR.ui.h;
   const model = RR.rotations;
-  const state = { r: 1, phase: 0, serving: false, paths: true, libero: false, markers: false, track: "S" };
+  const state = { r: 1, phase: 0, serving: false, paths: true, libero: false, showZones: true, track: "S" };
   const icons = {
     book: '<path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1v14"/>',
     quiz: '<path d="M7 4H4v16h16V4h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="m8 13 3 3 5-5"/>',
     print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3"/><path d="M6 14h12v7H6zM17 11.5h1"/>',
     move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
-    markers: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/>',
+    grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v16m6-16v16"/>',
     undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>',
     ok: '<path d="m4 12 5 5L20 6"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/>',
@@ -116,13 +116,13 @@ RR.rotationsUI = (function () {
       const body = openDialog(t("Position check · R", "Verificare · R") + state.r);
       RR.rotationsCheck(body, state, formation, guide);
     });
-    const markers = btn("rt-markers", [icon("markers", 16), t("Markers", "Simboluri")], () => change({markers: !state.markers}));
+    const zones = btn("rt-zones", [icon("grid", 16), h("span")], () => change({showZones: !state.showZones}));
     const move = btn("rt-move", [icon("move", 17), t("Move players", "Mută jucători")], () => {
       RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide, {ro, icon, btn, txt});
     });
     const board = h("section", { class: "rt-board rt-box", "aria-label": t("Interactive court", "Teren interactiv") }, [
       h("div", { class: "rt-steps" }, [phases, play]), timeline, court.el, controls,
-      h("div", { class:"rt-actions" }, [move, markers, check])
+      h("div", { class:"rt-actions" }, [move, zones, check])
     ]);
     const layout = h("div", { class: "rt-layout" }, [
       h("div", { class: "rt-left" }, [board, hint]), summary
@@ -232,13 +232,16 @@ RR.rotationsUI = (function () {
       scenario.forEach((b, i) => pressed(b, !!i === serving));
       paths.setAttribute("aria-checked", String(state.paths));
       libero.setAttribute("aria-checked", String(state.libero));
-      pressed(markers, state.markers);
+      zones.lastChild.textContent = phase === 2 ? t("Rows", "Linii") : t("Zones", "Zone");
+      zones.title = phase === 2 ? t("Show row eligibility", "Arată liniile") : t("Show starting zones", "Arată zonele inițiale");
+      pressed(zones, state.showZones);
       paintPlay();
       court.update(f, {...state, timing:snap || !timeline.hidden});
       const tracked = f.players.find(p => p.role === track);
       const l = f.players.find(p => p.label === "L");
       const explanation = phase === 2 ? t("After contact, row status stays the same.", "După lovitură, linia nu se schimbă.") :
-        t("Tap a player · Numbers show starting zones", "Atinge un jucător · Cifrele arată zonele inițiale");
+        state.showZones ? t("White numbers show starting zones", "Cifrele albe arată zonele inițiale") :
+        t("Tap a dot for details or select Zones for starting order", "Atinge un punct pentru detalii sau Zone pentru ordinea inițială");
       hint.replaceChildren(txt("span", explanation));
       // Short adjustment arrows can sit under a foot or marker. Also state
       // the precise changes along both axes, using the same SI coordinates.
@@ -332,7 +335,7 @@ RR.rotationsUI = (function () {
     }
     function roleList() {
       return h("dl", { class: "rt-roles" }, guide.roles.map(([id, description]) =>
-        h("div", {}, [txt("dt", id), h("dd", {}, [txt("b", name(id)), txt("p", description)])])));
+        h("div", {"data-position":id}, [txt("dt", id), h("dd", {}, [txt("b", name(id)), txt("p", description)])])));
     }
     function source() {
       return h("p", { class: "rt-source" }, [

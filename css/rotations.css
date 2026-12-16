@@ -146,25 +146,24 @@ body[data-route="rotations"] {
   outline: max(2px,.42cqw) solid #fff; outline-offset: min(-2px,-.42cqw);
 }
 .rt-arena.is-serving .rt-wood { width: 54%; }
+/* The top edge is the net. Its posts and the players are viewed straight down. */
 .rt-net {
-  position: absolute; z-index: 2; inset: -2.9% -5.5% auto; height: 4.6%;
-  background: repeating-linear-gradient(0deg, #102739b8 0 1px,transparent 1px 1cqw),
-              repeating-linear-gradient(90deg,#102739b8 0 1px,transparent 1px 1cqw), #0c223245;
-  border-top: max(2px,.86cqw) solid #fff;
-  border-bottom: max(1px,.38cqw) solid #fcfcff;
-  box-shadow: 0 .8cqw 1cqw #5228083d; pointer-events: none;
+  position:absolute; z-index:2; left:-4%; right:-4%; top:0; height:max(3px,.9cqw);
+  background:white; translate:0 -50%; box-shadow:0 0 0 1px #12324469; pointer-events:none;
 }
 .rt-net:before,.rt-net:after {
-  content: ""; position: absolute; width: 2.7cqw; height: 7cqw; top: 50%; transform: translate(-50%,-50%);
-  background: linear-gradient(90deg,#122637,#456177 38%,#1c3247 80%); border: 1px solid #102437;
-  border-radius: .9cqw; box-shadow: 0 .8cqw .7cqw #0b253960;
+  content:""; position:absolute; width:3.4cqw; aspect-ratio:1; top:50%; left:0;
+  translate:-50% -50%; border-radius:50%; background:#122b3e; border:.65cqw solid #d4eded;
 }
 .rt-net:after { left:100%; }
 .rt-net b, .rt-line b {
-  position: absolute; top: 50%; transform: translate(-50%,-50%); left: 50%;
-  line-height: 1; font-size: clamp(10px,2.6cqw,12px); color: #fff; font-weight: 800;
+  position:absolute; top:50%; transform:translate(-50%,-50%); left:50%;
+  line-height:1; font-size:clamp(10px,2.7cqw,13px); color:white; font-weight:800;
 }
-.rt-net b { left: 72%; background:#153440; text-transform: uppercase; padding: .39em 1em; letter-spacing: .12em; border-radius: .45em; }
+.rt-net b {
+  background:#123447; text-transform:uppercase; letter-spacing:.1em;
+  padding:.3em 1.2em; border-radius:2em; margin-top:-1.05em;
+}
 .rt-line { position: absolute; width:100%; bottom:66.6667%; height: max(2px,.64cqw); background:#fff; }
 .rt-line:before, .rt-line:after {
   content:""; position:absolute; height: 100%; width: 6%; left: -7%;
@@ -173,57 +172,42 @@ body[data-route="rotations"] {
 .rt-line:after { left:101%; }
 .rt-line b { left:-11.5%; white-space: nowrap; }
 .rt-marks, .rt-marks svg { position:absolute; inset:0; width:100%; height:100%; overflow: visible; pointer-events: none; }
+/* Use the same palette in the lesson, practice board, role key and quiz.
+   Every position also has a centered text code independent of color. */
+.rt [data-position] { --rt-role-ink:#fff; }
+.rt [data-position="S"] { --rt-role:#ff782f; --rt-role-ink:#112032; }
+.rt [data-position="OH"] { --rt-role:#1653c5; }
+.rt [data-position="MB"] { --rt-role:#006c61; }
+.rt [data-position="OPP"] { --rt-role:#7934b5; }
+.rt [data-position="L"] { --rt-role:#ffdc4e; --rt-role-ink:#132238; }
 .rt-player {
-  position: absolute; width: 17.6%; aspect-ratio: 1; border-radius: 50%;
-  transform: translate(-50%, -50%); z-index:3; overflow: visible; background: none;
+  position:absolute; width:17.6%; aspect-ratio:1; border-radius:50%;
+  transform:translate(-50%,-50%); z-index:3; overflow:visible; background:transparent;
 }
-.rt-player:focus-visible { outline-color: #113c75; z-index: 6; }
-.rt-player.is-setter { z-index:4; }
-.rt-player:before {
-  content:""; position:absolute; border: max(1.5px,.6cqw) solid #173a5861;
-  inset: 33% 5%; border-radius: 50%; pointer-events: none;
-  background:#55341942; box-shadow:0 .7cqw 1.2cqw #69462542;
-}
-.rt-player.is-passer:before { border-color:#007a77; background:#69ecec8a; box-shadow:0 0 0 .4cqw #fff; }
-.rt-player.is-setter:before, .rt-player.is-tracked:before {
-  background: #ff70272e; border-color: #f35f23; box-shadow: 0 0 0 .45cqw #fff5edcf, inset 0 0 0 .32cqw #fff7ee9c;
-}
-.rt-player.is-tracked.is-passer:before { border-color: #007a77; }
-.rt-athlete {
-  position:absolute; height:100%; aspect-ratio:1; bottom:43%; left:50%; translate:-50% 0;
-  background: url(../images/rotations/players.webp) no-repeat; clip-path: inset(0 18%);
-  background-size: 300% 200%; filter: drop-shadow(.33cqw .45cqw .36cqw #392512a6);
-  transition: transform .16s; transform-origin:50% 92%;
-}
-.is-lineup .rt-athlete { height:114%; }
-.is-libero .rt-athlete { background-image: url(../images/rotations/libero.webp); background-size: contain; }
 .rt-badge {
-  position:absolute; top:64%; display:flex; align-items:center; justify-content:center;
-  border-radius: 1.5cqw; background:#13263e; color:white; gap: 1.1cqw;
-  padding: .7cqw .8cqw .7cqw 1.65cqw; box-shadow: 0 .6cqw 1.2cqw #613e2252;
-  font-size: clamp(11px,3.7cqw,19px); line-height:1; white-space:nowrap;
+  position:absolute; inset:8%; display:grid; place-items:center;
+  border-radius:50%; border:max(1.5px,.65cqw) solid white;
+  background:var(--rt-role); color:var(--rt-role-ink);
+  box-shadow:0 0 0 1px #112d3d40,0 .45cqw 1.2cqw #59331133;
+  pointer-events:none; font-size:clamp(11px,4.1cqw,21px); line-height:1;
+  letter-spacing:-.035em; font-variant-numeric:tabular-nums;
 }
-.rt-badge b { font-weight: 850; }
-.rt-badge span { font-weight: 800; color: #13263e; background: #fff; border-radius: .9cqw; font-size:.88em; min-width: 1.34em; padding: .17em; }
-.is-setter .rt-badge { background:#a93306; }
-.rt-arena:not(.is-markers) .is-offset .rt-badge { margin-left:3.8cqw; }
-.is-libero .rt-badge { background: #f8fcff; color:#14283b; }
-.is-libero .rt-badge span { box-shadow:0 0 0 1px #abb8c6; }
-.is-markers .rt-athlete { display:none; }
-.is-markers .rt-player:before { inset:3%; background:#ffffffbd; border-color:#173a58; }
-.is-markers .is-setter:before { background:#ffe1c3; border-color:#e35013; }
-.is-markers .is-passer:before { background:#c6ffff; border-color:#007a77; }
-.is-markers .rt-badge { top:50%; translate:0 -50%; }
-/* Compact jersey IDs stay with the athlete during crossing runs. Restore
-   the full zone or row badge as soon as the team reaches the next setup. */
-.rt-arena.in-transit .rt-net b { visibility:hidden; }
-.rt-arena.in-transit:not(.is-markers) .rt-badge,
-.rt-arena:not(.is-markers) .rt-player.is-moving .rt-badge {
-  top:0; translate:0 -30%; margin:0; padding:.8cqw 1.1cqw;
-  font-size:clamp(11px,3.8cqw,18px); border:1px solid #ffffffa3;
+.rt-badge b { font-weight:850; }
+.rt-player:is([data-position="S"],[data-position="L"]) b { font-size:1.25em; }
+.rt-badge span {
+  display:none; position:absolute; top:0; right:6%; translate:50% -56%; border-radius:50%;
+  width:1.48em; aspect-ratio:1; background:#12263d; color:white; font-size:clamp(10px,3.2cqw,16px);
+  font-weight:800; letter-spacing:0; box-shadow:0 0 0 max(1px,.36cqw) white;
 }
-.rt-arena.in-transit:not(.is-markers) .rt-badge span,
-.rt-arena:not(.is-markers) .is-moving .rt-badge span { display:none; }
+/* Keep the role visible on crossing runs. Show the corner annotation
+   when players settle so it cannot cover another player's code. */
+.show-zones:not(.in-transit) .rt-player:not(.is-moving) .rt-badge span { display:grid; place-items:center; }
+.rt-player.is-passer:before, .rt-player.is-tracked:before {
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  border:max(1.6px,.64cqw) solid #143247;
+}
+.rt-player.is-tracked:not(.is-passer):before { border-style:dashed; }
+.rt-player:focus-visible { outline:3px solid #123555; outline-offset:2px; z-index:6; }
 .rt-caption {
   position: absolute; bottom: 2.15%; text-align: center;
   font-weight: 660; font-size: clamp(11px,2.25cqw,14px); color:#edfdfc;
@@ -313,7 +297,11 @@ body[data-route="rotations"] {
 .rt-source { font-size: 14px; color:var(--rt-muted); padding: 17px 0 0; }
 .rt-roles { margin: 10px 0 20px; }
 .rt-roles > div { display:flex; align-items:baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--rt-line); }
-.rt-roles dt { flex: none; padding: 4px; border-radius: 6px; background: var(--rt-soft); text-align:center; font-weight:800; font-size:14px; width: 47px; }
+.rt-roles dt, .rq-spot b {
+  display:grid; place-items:center; flex:none; width:42px; aspect-ratio:1;
+  border-radius:50%; color:var(--rt-role-ink); background:var(--rt-role);
+  font-weight:800; font-size:14px; border:2px solid #fff;
+}
 .rt-roles dd b { color:var(--rt-ink); }
 .rt-roles dd p { font-size:15px; }
 
@@ -347,8 +335,6 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
 }
 .rq-net:before, .rq-net:after { content:""; flex:1; border-top:2px solid #ffffffa6; }
 .rq-spot { display:flex; justify-content:center; gap:9px; color:white; align-items:center; }
-.rq-spot.is-setter b { background:#ff8459; color:#102237; border-radius: 10px; }
-.rq-spot b { width:48px; text-align:center; padding:4px 0; }
 .rq-spot small { font-size:14px; color:#c4f6f4; }
 .rq-answers { display:grid; gap:9px; }
 .rq-answer, .rq-link {
@@ -372,7 +358,7 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
   .rt-choice[aria-pressed="false"]:hover, .rt-button:hover, .rt-play:hover, .rq-answer:not(:disabled):hover, .rq-link:hover {
     transform: translateY(-1px); box-shadow:0 3px 9px #10284922, 0 0 0 1px #9aa9b955;
   }
-  .rt-player:hover .rt-athlete { transform:scale(1.08); }
+  .rt-player:hover .rt-badge { box-shadow:0 0 0 .5cqw #132b42; }
   .rt-phase:hover, .rt-close:hover, .rt-mode:hover { color:var(--rt-ink); background:var(--rt-soft); }
   .rt-toggle:hover, .rt summary:hover { color: var(--rt-em); }
 }

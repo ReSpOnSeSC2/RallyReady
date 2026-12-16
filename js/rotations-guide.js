@@ -15,8 +15,8 @@ RR.rotationsGuide = function (ro) {
     ["", "right back", "right front", "middle front", "left front", "left back", "middle back"];
   const row = p => p.front ? t("Front row", "Linia I") : t("Back row", "Linia a II-a");
   const roles = [
-    ["S", t("Takes the second ball in every rotation. Look for the orange S badge. Only the libero wears a contrasting jersey.",
-      "Ridică a doua minge în fiecare rotație. Caută eticheta portocalie S. Doar libero poartă tricou de altă culoare.")],
+    ["S", t("Takes the second ball in every rotation. Follow the orange S dot. Colors show roles. In a match only the libero wears a contrasting jersey.",
+      "Ridică a doua minge în fiecare rotație. Urmărește punctul portocaliu S. Culorile indică posturile. În meci doar libero poartă tricou de altă culoare.")],
     ["OH", t("Both outsides pass. The one in front usually attacks from the left antenna.",
       "Ambele extreme preiau. Extrema din prima linie atacă de obicei din stânga.")],
     ["MB", t("The front middle leads the block and attacks quick sets. A libero can replace the back middle.",

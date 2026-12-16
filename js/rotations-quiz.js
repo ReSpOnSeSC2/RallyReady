@@ -80,7 +80,10 @@ RR.rotationsQuiz = (function () {
     }, [
       h("span", { class: "rq-net", text: t("Net", "Fileu") }),
       zones.map(function (z) {
-        return h("span", { class: "rq-spot" + (p[z] === "S" ? " is-setter" : "") }, [
+        return h("span", {
+          class: "rq-spot",
+          "data-position": p[z].replace(/\d+$/, "")
+        }, [
           h("small", { text: z }), h("b", { text: p[z] })
         ]);
       })

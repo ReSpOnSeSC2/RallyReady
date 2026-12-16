@@ -107,8 +107,9 @@ The lesson uses an example team, so you can start before creating a roster.
    for half speed. Choose **Serving** to see the server and defensive positions.
 2. Tap any player for their assignment and the teammates to check at contact.
    Use **Paths** to show movement and **Libero** to try a back-row replacement.
-   **Check order** compares feet one pair at a time. Choose **Markers** to
-   simplify the court. In **Move players**, drag a player, select and tap a
+   **Check order** compares feet one pair at a time. The overhead dots show
+   role codes. Toggle **Zones** for starting positions or **Rows** to see who
+   is front or back after contact. In **Move players**, drag a dot or select one and tap a
    spot, or use the arrow keys. Green shows the allowed area for her stance
    with her teammates in place. Close the board to discard practice moves.
 3. Practise a side-out. If you win on the opponent's serve in R1, select **R2**.

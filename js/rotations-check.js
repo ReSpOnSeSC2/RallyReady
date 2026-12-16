@@ -63,9 +63,12 @@ RR.rotationsCheck = function (body, state, f, guide) {
       const focus = p === first || p === second;
       const [x, y] = p.steps[1].map(v => v * 40);
       const color = focus ? "#102943" : "#617180";
-      return '<g transform="translate(' + x + ' ' + y + ')">' +
-        '<rect x="-26" y="-32" width="52" height="23" rx="6" fill="' + color + '"/>' +
-        '<text y="-16" font-size="14" font-weight="800" fill="white">' + p.label + ' · ' + p.zone + '</text>' +
+      const position = p.label.replace(/\d+$/, "");
+      return '<g data-position="' + position + '" transform="translate(' + x + ' ' + y + ')">' +
+        (focus ? '<rect x="-29" y="-38" width="58" height="29" rx="14.5" fill="#102943"/>' : "") +
+        '<rect x="-26" y="-35" width="52" height="23" rx="11.5" fill="var(--rt-role, #102943)"' +
+          (focus ? ' stroke="white" stroke-width="1.5"' : "") + '/>' +
+        '<text y="-19" font-size="14" font-weight="800" fill="var(--rt-role-ink, white)">' + p.label + ' · ' + p.zone + '</text>' +
         [-16,10].map(left => '<rect x="' + left + '" y="-5.2" width="6" height="10.4" rx="2.8" fill="white" stroke="' + color + '" stroke-width="1.6"/>').join("") +
         (focus ? '<circle r="3.6" fill="#e54d10" cy="' + (vertical ? -5.2 : 0) + '" cx="' +
           (vertical ? -13 : axis === "left" ? -16 : 16) + '"/>' : "") + '</g>';
