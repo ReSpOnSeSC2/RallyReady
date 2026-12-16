@@ -1,0 +1,377 @@
+// A coach can enter from Ideas with no team. This example lineup is independent
+// of the saved roster. Keep the lesson position across navigation and EN/RO.
+window.RR = window.RR || {};
+RR.rotationsUI = (function () {
+  "use strict";
+  const h = RR.ui.h;
+  const model = RR.rotations;
+  const state = { r: 1, phase: 0, serving: false, paths: true, libero: false, markers: false, track: "S" };
+  const icons = {
+    book: '<path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1v14"/>',
+    quiz: '<path d="M7 4H4v16h16V4h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="m8 13 3 3 5-5"/>',
+    print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3"/><path d="M6 14h12v7H6zM17 11.5h1"/>',
+    move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
+    markers: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/>',
+    undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>',
+    ok: '<path d="m4 12 5 5L20 6"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/>',
+    next: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+    prev: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+    play: '<path d="M6 4v16l13-8Z" fill="currentColor"/>',
+    pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+    close: '<path d="M6 6l12 12M6 18 18 6"/>',
+    tip: '<path d="M9 17c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8zM10 21h4M12 17v-6m-2-2 2 2 2-2"/>',
+    rotate: '<path d="M21 11a9 9 0 1 0-2 6M21 4v7h-7"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    arrow: '<path d="M7 17 17 7M7 7h10v10"/>'
+  };
+  const icon = (key, size) => h("span", { class: "rt-icon", html: RR.ui.icon(icons[key], size || 19) });
+  const btn = (cl, children, onclick, title) => h("button", { class: cl, type: "button",
+    "aria-label": title, title, onclick }, children);
+  const txt = (tag, text, cl) => h(tag, { text, class: cl });
+  const isRO = () => RR.i18n.getLang() === "ro";
+  RR.i18n.add({ "5–1 rotations": "Rotații 5–1" });
+
+  function entry() {
+    return h("a", { class: "rt-entry", href: "#rotations", "data-no-i18n": "" }, [
+      h("span", {}, [
+        txt("small", isRO() ? "Lecție interactivă" : "Interactive lesson"),
+        txt("strong", isRO() ? "Învață rotațiile 5–1" : "Learn 5–1 rotations")
+      ]), icon("next", 21)
+    ]);
+  }
+
+  function render(host) {
+    const ro = isRO();
+    const guide = RR.rotationsGuide(ro);
+    const { t, name, zone, row } = guide;
+    const root = h("div", { class: "rt", "data-no-i18n": "" });
+    host.append(root);
+    document.body.appendChild(RR.rotationsPrint.build(ro));
+    const dialog = h("dialog", { class: "rt-dialog", "aria-labelledby": "rt-dialog-title", "data-no-i18n": "" });
+    const title = h("h1", { tabindex: "-1", text: t("5–1 Rotations", "Rotații 5–1") });
+    const court = RR.rotationsCourt(guide, showPlayer);
+    const intro = h("div", { class: "rt-intro" }, [
+      h("div", {}, [title, txt("p", t("One setter, five hitters. Follow the setter through all six rotations.",
+        "Un ridicător și cinci atacanți. Urmărește ridicătorul în toate cele șase rotații."))]),
+      h("div", { class: "rt-tools" }, [
+        btn("rt-button rt-print", icon("print"), () => { stop(); window.print(); },
+          t("Print all six rotations", "Tipărește toate rotațiile")),
+        btn("rt-button", [icon("book"), t("Basics", "Ghid")], showGuide),
+        btn("rt-button rt-dark", [icon("quiz"), t("Quiz", "Test")], quiz)
+      ])
+    ]);
+    const selector = h("div", { class: "rt-select", role: "group", "aria-label": t("Rotation", "Rotație") });
+    const tabs = [1, 2, 3, 4, 5, 6].map(r => {
+      const lineup = model.lineup(r);
+      const z = model.zones.find(i => lineup[i] === "S");
+      const dots = h("span", { class: "rt-dots", "aria-hidden": "true" },
+        model.zones.map(i => h("i", { class: i === z ? "is-s" : "" })));
+      const label = t("Rotation ", "Rotația ") + r;
+      const button = btn("rt-choice", [dots, h("span", {}, [
+        txt("b", label, "rt-long"), txt("b", "R" + r, "rt-short"), txt("small", t("Setter · ", "S · ") + zone(z))
+      ])], () => rotate(r), label + " · " + name("S") + " · " + zone(z));
+      selector.append(button);
+      return button;
+    });
+    const phases = [0, 1, 2].map(n => btn("rt-phase", [
+      txt("b", String(n + 1)), h("span")
+    ], () => change({phase: n})));
+    const play = btn("rt-play", [], playSteps);
+    const seek = h("input", {type:"range", min:0, max:200, step:1, value:0,
+      "aria-label":t("Scrub through the movement", "Parcurge mișcarea")});
+    const speed = btn("rt-speed", "1×", () => {
+      rate = rate === 1 ? .5 : 1;
+      speed.textContent = rate === 1 ? "1×" : "0.5×";
+    }, t("Toggle half speed", "Schimbă viteza la jumătate"));
+    const passage = txt("span", "", "rt-passage");
+    const timeline = h("div", {class:"rt-timing", hidden:true}, [passage, seek, speed,
+      btn("rt-end", icon("close",17), () => change({phase:Math.round(frame)}),
+        t("Close playback", "Închide redarea"))
+    ]);
+    const prev = btn("rt-button rt-back", icon("prev"), () => step(-1), t("Previous step", "Pasul anterior"));
+    const forward = btn("rt-button rt-go", [], () => step(1));
+    const scenario = [t("Receiving", "Preluare"), t("Serving", "Serviciu")].map((s, i) =>
+      btn("rt-mode", s, () => change({ serving: !!i, phase: 1, track: i ? formation.server : "S" })));
+    const toggle = (key, label) => {
+      const b = btn("rt-toggle", [txt("span", label), h("i", { "aria-hidden": "true" })], () =>
+        change({[key]: !state[key]}));
+      b.setAttribute("role", "switch");
+      return b;
+    };
+    const paths = toggle("paths", t("Paths", "Trasee"));
+    const libero = toggle("libero", "Libero");
+    const controls = h("div", { class: "rt-controls" }, [
+      h("div", { class: "rt-scenarios", role: "group", "aria-label": t("Situation", "Situație") }, scenario),
+      paths, libero
+    ]);
+    const photo = h("div", { class: "rt-photo" });
+    const text = h("div", { class: "rt-text" });
+    const summary = h("div", { class: "rt-summary rt-box" }, [
+      photo, text, h("div", { class: "rt-bottom" }, [prev, forward])
+    ]);
+    const live = h("span", { class: "rt-sr", "aria-live": "polite", "aria-atomic": "true" });
+    const hint = h("div", { class: "rt-hint" });
+    const check = btn("rt-check", [icon("quiz", 17), t("Check order", "Verifică")], () => {
+      const body = openDialog(t("Position check · R", "Verificare · R") + state.r);
+      RR.rotationsCheck(body, state, formation, guide);
+    });
+    const markers = btn("rt-markers", [icon("markers", 16), t("Markers", "Simboluri")], () => change({markers: !state.markers}));
+    const move = btn("rt-move", [icon("move", 17), t("Move players", "Mută jucători")], () => {
+      RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide, {ro, icon, btn, txt});
+    });
+    const board = h("section", { class: "rt-board rt-box", "aria-label": t("Interactive court", "Teren interactiv") }, [
+      h("div", { class: "rt-steps" }, [phases, play]), timeline, court.el, controls,
+      h("div", { class:"rt-actions" }, [move, markers, check])
+    ]);
+    const layout = h("div", { class: "rt-layout" }, [
+      h("div", { class: "rt-left" }, [board, hint]), summary
+    ]);
+    const assignments = h("div", { class: "rt-assignments" });
+    const assignmentsTitle = h("span");
+    root.append(intro, selector, layout, references(), dialog, live);
+    dialog.addEventListener("close", () => { if (!dialog.open) dialog.replaceChildren(); });
+    dialog.addEventListener("click", e => {
+      if (e.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+    });
+
+    let timer = null, frame = 0, rate = 1, hold = 0;
+    let formation;
+    function stop() {
+      cancelAnimationFrame(timer);
+      timer = null;
+      paintPlay();
+    }
+    function paintPlay() {
+      const label = timer ? t("Pause", "Pauză") : t("Play", "Redă");
+      play.replaceChildren(icon(timer ? "pause" : "play", 15), txt("span", label));
+      play.setAttribute("aria-label", timer ? label : t("Play movement", "Redă mișcarea"));
+      play.title = play.getAttribute("aria-label");
+    }
+    function seekFrame(value, manual) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const position = reduced && !manual ? Math.round(value) : value;
+      const phase = Math.ceil(position);
+      const wasMoving = !Number.isInteger(frame);
+      const from = phases[Math.floor(value)].lastChild.textContent;
+      const to = phases[Math.ceil(value)].lastChild.textContent;
+      frame = value;
+      seek.value = Math.round(frame * 100);
+      const label = from === to ? to : from + " → " + to;
+      if (passage.textContent !== label) passage.textContent = label;
+      seek.setAttribute("aria-valuetext", label + (from === to ? "" : " · " + Math.round(frame % 1 * 100) + "%"));
+      if (phase !== state.phase || wasMoving !== !Number.isInteger(value)) {
+        state.phase = phase;
+        update();
+      }
+      court.seek(formation, state, position);
+    }
+    seek.addEventListener("pointerdown", stop);
+    seek.addEventListener("input", () => {
+      stop();
+      hold = 0;
+      seekFrame(Number(seek.value) / 100, true);
+    });
+    function playSteps() {
+      if (timer) { stop(); return; }
+      if (timeline.hidden || frame === 2) {
+        timeline.hidden = false;
+        frame = state.phase === 2 ? 0 : state.phase;
+        hold = 320;
+        court.update(formation, {...state, timing:true});
+        seekFrame(frame);
+      }
+      let last = performance.now();
+      function run(now) {
+        if (!root.isConnected || document.hidden) { stop(); return; }
+        const elapsed = Math.min(now-last, 100) * rate;
+        last = now;
+        if (hold > 0) hold -= elapsed;
+        else {
+          const goal = frame < 1 ? 1 : 2;
+          seekFrame(Math.min(goal, frame + elapsed / (goal === 1 ? 2400 : 3000)));
+          if (frame === 1) hold = 2400;
+          if (frame === 2) { stop(); return; }
+        }
+        timer = requestAnimationFrame(run);
+      }
+      timer = requestAnimationFrame(run);
+      paintPlay();
+    }
+    function change(patch) {
+      stop();
+      const timing = !timeline.hidden;
+      const keepFrame = timing && !("phase" in patch);
+      timeline.hidden = !keepFrame;
+      Object.assign(state, patch);
+      // Leave a scrubbed frame directly. Never replay a whole leg from a
+      // cached endpoint that the athletes have not reached yet.
+      update(timing);
+      if (keepFrame) seekFrame(frame, true);
+    }
+    function rotate(r) { change({r, phase: 0, track: state.serving ? model.lineup(r)[1] : "S"}); }
+    function step(n) {
+      if (!timeline.hidden && !Number.isInteger(frame)) change({phase:n > 0 ? Math.ceil(frame) : Math.floor(frame)});
+      else if (n === 1 && state.phase === 2) rotate(model.next(state.r));
+      else if (n === -1 && state.phase === 0) rotate(state.r === 1 ? 6 : state.r - 1);
+      else change({phase: state.phase + n});
+      if (board.getBoundingClientRect().top < 40) board.scrollIntoView({block: "start"});
+    }
+    function update(snap) {
+      const { r, phase, serving, track } = state;
+      const f = formation = model.formation(r, serving, state.libero);
+      const data = guide.lesson(f, r, phase, serving);
+      const steps = [t("Lineup", "Așezare"), serving ? t("Our serve", "Serviciul") : t("Serve receive", "Preluare"),
+        serving ? t("Defense", "Apărare") : t("Attack", "Atac")];
+      const rotation = t("Rotation ", "Rotația ") + r;
+      const pressed = (button, on) => button.setAttribute("aria-pressed", String(on));
+      tabs.forEach((b, i) => pressed(b, i + 1 === r));
+      phases.forEach((b, i) => { pressed(b, i === phase); b.lastChild.textContent = steps[i]; });
+      scenario.forEach((b, i) => pressed(b, !!i === serving));
+      paths.setAttribute("aria-checked", String(state.paths));
+      libero.setAttribute("aria-checked", String(state.libero));
+      pressed(markers, state.markers);
+      paintPlay();
+      court.update(f, {...state, timing:snap || !timeline.hidden});
+      const tracked = f.players.find(p => p.role === track);
+      const l = f.players.find(p => p.label === "L");
+      const explanation = phase === 2 ? t("After contact, row status stays the same.", "După lovitură, linia nu se schimbă.") :
+        t("Tap a player · Numbers show starting zones", "Atinge un jucător · Cifrele arată zonele inițiale");
+      hint.replaceChildren(txt("span", explanation));
+      // Short adjustment arrows can sit under a foot or marker. Also state
+      // the precise changes along both axes, using the same SI coordinates.
+      if (phase && state.paths) {
+        const [[x,y],[u,v]] = tracked.steps.slice(1);
+        if (Math.hypot(u-x,v-y) < 1.5) {
+          const metres = n => Math.abs(n).toFixed(2).replace(".", ro ? "," : ".") + " m ";
+          const shift = [
+            x !== u && metres(u-x) + (u>x ? t("right","spre dreapta") : t("left","spre stânga")),
+            y !== v && metres(v-y) + (v>y ? t("back","înapoi") : t("toward the net","spre fileu"))
+          ].filter(Boolean);
+          hint.append(txt("b", tracked.label + t(" · Finish ", " · Final ") + shift.join(", ")));
+        }
+      }
+      if (state.libero) {
+        let note = f.server + t(" serves. L is off.", " servește. L e pe bancă.");
+        if (l && l.zone === 5) note = t("On the next rotation, L leaves and " + l.role + " returns in zone 4. " + f.nextServer + " moves to 1 to serve.",
+          "La următoarea rotație, L iese și " + l.role + " revine în zona 4. " + f.nextServer + " trece în 1 la serviciu.");
+        else if (l && l.zone === 1) note = t(l.role + " serves in R" + r + ". L replaces her when receiving.",
+          l.role + " servește în R" + r + ". L intră în locul său la preluare.");
+        else if (l) note = t("L replaces ", "L în locul lui ") + l.role + ".";
+        hint.append(txt("b", note));
+      }
+      if (track !== "S" && phase !== 0) hint.append(btn("rt-reset", t("Follow S", "Urmărește S"), () => change({track:"S"})));
+      assignmentsTitle.textContent = rotation + t(" · All six assignments", " · Sarcinile celor șase");
+      assignments.replaceChildren(...f.players.map(p => {
+        const where = p.label === "L" ? "L (" + p.role + ")" : p.label;
+        return h("section", {}, [
+          txt("h3", where + " · " + zone(p.zone) + " · " + row(p)),
+          txt("b", steps[1]), txt("p", guide.relative(p, f, serving)),
+          txt("b", steps[2]), txt("p", guide.assignment(p, serving, r))
+        ]);
+      }));
+      photo.dataset.photo = data.image;
+      photo.replaceChildren(h("div", { class: "rt-photo-titles" }, [
+        txt("h2", rotation), txt("span", "S · " + row(f.setter))
+      ]));
+      text.replaceChildren(
+        txt("h3", data.heading),
+        txt("p", data.body),
+        h("dl", {}, data.facts.map(([k, v]) => h("div", {}, [txt("dt", k), txt("dd", v)]))),
+        h("div", { class: "rt-tip" }, [icon("tip", 21), h("div", {}, [
+          txt("b", t("Coach’s cue", "Indicație")), txt("p", data.cue)
+        ])])
+      );
+      const moving = !timeline.hidden && !Number.isInteger(frame);
+      const target = moving ? Math.ceil(frame) : phase + 1;
+      prev.title = moving ? steps[Math.floor(frame)] : phase ? steps[phase - 1] : t("Previous rotation", "Rotația anterioară");
+      prev.setAttribute("aria-label", prev.title);
+      forward.replaceChildren(txt("span", target <= 2 ? t("Next · ", "Urmează · ") + steps[target] :
+        t("Next rotation · R", "Rotația următoare · R") + model.next(r)), icon(target <= 2 ? "next" : "rotate"));
+      live.textContent = [rotation, steps[phase], data.heading, data.body, data.cue, phase && tracked.label !== "S" ?
+        t("Following ", "Urmărești ") + tracked.label : ""].join(". ");
+    }
+
+    function openDialog(label) {
+      stop();
+      const content = h("div", { class: "rt-dialog-body" });
+      dialog.replaceChildren(h("div", { class: "rt-dialog-top" }, [
+        h("h2", { id: "rt-dialog-title", text: label }),
+        btn("rt-close", icon("close", 21), () => dialog.close(), t("Close", "Închide"))
+      ]), content);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      return content;
+    }
+    function quiz() {
+      RR.rotationsQuiz.render(openDialog(t("Rotation quiz", "Test de rotații")), {ro, showRotation: r => {
+        dialog.close();
+        change({r, phase:0, serving:false, libero:false, track:"S"});
+        tabs[r - 1].focus({preventScroll:true});
+        selector.scrollIntoView({block:"start"});
+      }});
+    }
+    function showPlayer(role) {
+      const f = formation;
+      const p = f.players.find(item => item.role === role);
+      const body = openDialog(p.label + " · " + name(p.label));
+      body.append(
+        txt("p", "R" + state.r + "  /  " + t("Starts in zone ", "Începe în zona ") + p.zone + " · " + guide.spots[p.zone] + " · " + row(p), "rt-kicker"),
+        txt("p", guide.roles.find(([id]) => p.label.startsWith(id))[1]),
+        txt("h3", state.serving ? t("At our serve", "La serviciul nostru") : t("At their serve", "La serviciul advers")),
+        txt("p", guide.relative(p, f, state.serving)),
+        txt("h3", state.serving ? t("Our defense", "În apărare") : t("Our first attack", "Primul atac")),
+        txt("p", guide.assignment(p, state.serving, state.r)),
+        btn("rt-button rt-go", [t("Follow ", "Urmărește ") + p.label, icon("next")], () => {
+          dialog.close();
+          change({track:role, phase:1, paths:true});
+        })
+      );
+    }
+    function roleList() {
+      return h("dl", { class: "rt-roles" }, guide.roles.map(([id, description]) =>
+        h("div", {}, [txt("dt", id), h("dd", {}, [txt("b", name(id)), txt("p", description)])])));
+    }
+    function source() {
+      return h("p", { class: "rt-source" }, [
+        t("These are sample formations. Check local competition rules. ", "Aceste așezări sunt exemple. Verifică regulamentul competiției. "),
+        h("a", { href:"https://usavolleyball.org/wp-content/uploads/2023/03/2025-2027-USAV-Indoor-Rules-Book_FINAL.pdf#page=37",
+          target:"_blank", rel:"noopener" }, ["USAV Indoor 2025–27 · 7, 12–14, 19", icon("arrow", 15)])
+      ]);
+    }
+    function showGuide() {
+      const body = openDialog(t("5–1 basics", "Sistemul 5–1"));
+      guide.basics.forEach(([label, text], i) => {
+        body.append(txt("h3", (i+1) + ". " + label), txt("p", text));
+        if (!i) body.append(roleList());
+      });
+      body.append(source(), btn("rt-button rt-go", [t("Back to court", "Înapoi la teren"), icon("next")], () => dialog.close()));
+    }
+    function references() {
+      const section = (heading, children) => h("details", {}, [
+        h("summary", {}, [heading, icon("down")]), h("div", { class: "rt-extra" }, children)
+      ]);
+      return h("section", { class: "rt-reference" }, [
+        section(assignmentsTitle, [assignments]),
+        section(t("Player key", "Legenda posturilor"), [roleList(), h("a", { href:"#positions" },
+          [t("Explore position guides", "Ghiduri pe posturi"), icon("next", 16)])]),
+        section(t("When do we rotate?", "Când ne rotim?"), [txt("p", guide.basics[2][1]),
+          txt("p", guide.basics[1][1])]),
+        section(t("How to teach this on court", "Cum predai pe teren"), [
+          txt("p", t("1. Give six players role cards. Start in R1. Call “their serve” and freeze everyone in receive. Ask S to name her neighbours before anyone moves.",
+            "1. Dă fiecărui jucător câte un post. Porniți în R1. Spune „servesc ei” și oprește echipa la preluare. S numește vecinii înainte să se miște.")),
+          txt("p", t("2. Clap for service contact. Have S run to target while the passers call the ball. Freeze again and have each hitter point to her approach lane.",
+            "2. Bate din palme la serviciu. S aleargă la țintă, iar jucătorii de la preluare strigă. Oprește din nou și cere fiecărui atacant să arate direcția elanului.")),
+          txt("p", t("3. Call “we win.” Reset to the lineup, rotate one place and name the server. Call “we score again” and check that nobody rotates. Repeat through R6 without looking at the screen.",
+            "3. Spune „câștigăm”. Refaceți ordinea, rotiți un loc și numiți jucătorul la serviciu. Spune „încă un punct” și verifică să nu se rotească nimeni. Repetați până la R6 fără ecran."))
+        ]), source()
+      ]);
+    }
+    update();
+    title.focus({preventScroll:true});
+  }
+
+  return { render, entry };
+})();

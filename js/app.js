@@ -7,6 +7,7 @@ RR.app = (function () {
 
   var SCREENS = {
     ideas:   { title: "Ideas",   blurb: "Fresh practice ideas, drills, challenges and coaching tips — tuned to your team." },
+    rotations: { title: "5–1 Rotations" },
     "club-practice": { title: "Club Practice", blurb: "Build a complete club volleyball practice by age and time." },
     today:   { title: "Today",   blurb: "Your next practice plan will appear here, ready to run." },
     season:  { title: "Season",  blurb: "Map out your season and see the intensity curve week by week." },
@@ -124,6 +125,13 @@ RR.app = (function () {
     // screen re-registers its own when it paints.
     if (RR.share && RR.share.clearPrintable) RR.share.clearPrintable();
 
+    if (routeId === "rotations" && RR.rotationsUI) {
+      const scroll = sameRoute ? window.scrollY : 0;
+      RR.rotationsUI.render(host);
+      window.scrollTo(0, scroll);
+      return;
+    }
+
     if (routeId === "club-practice" && RR.clubPractice && RR.clubPractice.variantCount && RR.clubPracticeUI &&
         typeof RR.state.getClubPractices === "function") {
       RR.clubPracticeUI.render(host, {
@@ -158,6 +166,9 @@ RR.app = (function () {
     }
 
     host.appendChild(head);
+    if (RR.rotationsUI && ["ideas", "tips", "players"].includes(routeId)) {
+      host.appendChild(RR.rotationsUI.entry());
+    }
 
     var team = RR.team;
     if (routeId === "team" && team) {
@@ -240,7 +251,7 @@ RR.app = (function () {
     document.body.dataset.route = id;
     renderScreen(id, sameRoute);
     updateTabs(id);
-    document.title = "RallyReady · " + SCREENS[id].title;
+    document.title = "RallyReady · " + (id === "rotations" && RR.i18n.getLang() === "ro" ? "Rotații 5–1" : SCREENS[id].title);
   }
 
   // ---- Storage health banner -------------------------------------------------

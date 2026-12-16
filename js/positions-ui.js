@@ -73,6 +73,7 @@ RR.positionsScreen = (function () {
     // ---- Overview -----------------------------------------------------------
     function overview() {
       var wrap = h("div", {});
+      if (RR.rotationsUI) wrap.appendChild(RR.rotationsUI.entry());
       wrap.appendChild(h("p", { class: "screen-sub",
         text: "How to coach every position — tuned to your team’s age, with drills from the library." }));
 

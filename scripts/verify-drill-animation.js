@@ -23,7 +23,7 @@ const files = [
   "js/extras-data-10.js", "js/extras-data-11.js", "js/extras-data-12.js",
   "js/drill-human-motion.js",
   "js/drill-choreography.js",
-  "js/drill-animation.js"
+  "js/drill-animation.js", "js/coachcam-library-3d.js"
 ];
 
 files.forEach((file) => {
@@ -1392,6 +1392,44 @@ ok(rotationProduction.filter(({ item }) => item.sourceStep === 2 || item.sourceS
     new Set(advance.map((beat) => authoredActorId(plan, beat.actorId))).size === 6;
 }),
   "run-the-rotation-offense: all six athletes do not advance clockwise together after each completed rep");
+
+// Sample the six simultaneous runs in metres, including each sprint and
+// shuffle's own duration. CoachCam interpolates by distance along the route.
+const rotationCamera = RR.coachCamLibrary3D.mechanics;
+const separation = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function rotationRun(plan, beat) {
+  const route = plan.routes.find(r => r.id === beat.routeId);
+  const points = [route.from, ...route.via, route.to].map(p => rotationCamera.mappedPoint(plan, p));
+  const lengths = points.slice(1).map((p, i) => separation(p, points[i]));
+  const distance = lengths.reduce((sum, length) => sum + length, 0);
+  return ms => {
+    let left = distance * rotationCamera.travelProgress((ms - beat.startMs) / beat.durationMs);
+    for (const [i, length] of lengths.entries()) {
+      if (length && left <= length) {
+        return points[i].map((n, axis) => n + (points[i + 1][axis] - n) * left / length);
+      }
+      left -= length;
+    }
+    return points[points.length - 1];
+  };
+}
+rotationOffenseScenes.forEach((scene, index) => {
+  const plan = fullScenePlan("run-the-rotation-offense", index);
+  for (const group of ["ball-in-and-offense-release", "clockwise-next-rotation"]) {
+    const beats = plan.beats.filter(b => b.source === "movement-route" && b.simultaneousGroup === group);
+    const runs = beats.map(b => rotationRun(plan, b));
+    const end = Math.max(...beats.map(b => b.endMs));
+    let closest = Infinity;
+    for (let ms = Math.min(...beats.map(b => b.startMs)); ms <= end; ms += 10) {
+      const xy = runs.map(run => run(ms));
+      xy.forEach((p, i) => {
+        for (let j = 0; j < i; j++) closest = Math.min(closest, separation(p, xy[j]));
+      });
+    }
+    ok(runs.length === 6 && closest >= 1.2,
+      `${scene.title}: check ${group} routes, minimum player spacing ${closest.toFixed(2)} m`);
+  }
+});
 
 const passSetHitMotions = RR.drillChoreography.motionForText(
   "The passer passes to the setter, the setter sets outside, and the hitter attacks.",

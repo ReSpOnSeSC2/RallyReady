@@ -95,6 +95,33 @@ ridicare, atac, blocaj, extremă/central/opus/libero). The **Tips** tab also inc
 a **"US vs. Romania: what's different"** section and a **Romanian ↔ English terms**
 reference, for a coach who learned the game in Romania and is now coaching here.
 
+## Learn the 5–1 rotation
+
+Open **5–1** on a phone or computer, or go straight to `#rotations` in the app.
+The lesson uses an example team, so you can start before creating a roster.
+**Basics** introduces the roles. One setter (S) runs the offense in all six rotations.
+
+1. Choose **R1** and **Receiving**. Tap **Lineup** and find S in zone 1.
+   **Play** shows where the players line up, stand at serve contact and move
+   for the first attack. Drag the slider to freeze the action or tap **1×**
+   for half speed. Choose **Serving** to see the server and defensive positions.
+2. Tap any player for their assignment and the teammates to check at contact.
+   Use **Paths** to show movement and **Libero** to try a back-row replacement.
+   **Check order** compares feet one pair at a time. Choose **Markers** to
+   simplify the court. In **Move players**, drag a player, select and tap a
+   spot, or use the arrow keys. Green shows the allowed area for her stance
+   with her teammates in place. Close the board to discard practice moves.
+3. Practise a side-out. If you win on the opponent's serve in R1, select **R2**.
+   OH1 moves from zone 2 to 1 to serve and S moves to 6. Win again on your own
+   serve and stay in R2. Use **Quiz** to test your calls or print all six
+   rotations for the gym.
+
+The lesson follows the [USA Volleyball 2025–27 indoor rules](https://usavolleyball.org/wp-content/uploads/2023/03/2025-2027-USAV-Indoor-Rules-Book_FINAL.pdf#page=37).
+At serve contact, both teams keep their rotational order except for the server.
+Players can switch places after the hit and keep their front-row or back-row
+status for the rally. The starting lineup, passing lanes and attack routes are
+coaching examples. Check your league's rules before a match.
+
 ## Using it day to day
 
 **To build a standalone club practice**, open **Practice**, choose 13U, 14U, 15U, or 16U, and enter 30–180 minutes. The plan includes a timed drill sequence, setup, scoring, coaching cues, and adjustments for player numbers and gym space. Run it with the timer, share or print it, or save it under **Saved practices** for another day. This works without a team profile and is available offline after the app loads and caches its files.
@@ -102,7 +129,7 @@ reference, for a coach who learned the game in Romania and is now coaching here.
 Open a drill to see a court map with player positions and numbered ball paths. Read the short steps to start, then expand **Coaching details** for rotations, examples, corrections, and difficulty adjustments. The **EN / RO** toggle changes the instructions and diagrams, including for saved practices.
 
 1. **Open the app.** The bottom tabs are **Ideas, Practice, Season, Drills,
-   Players, Tips, and Teams**. Use **Open the full planner & timer** in Ideas to reach Today.
+   Players, 5–1, Tips, and Teams**. Use **Open the full planner & timer** in Ideas to reach Today.
 2. **Set up your Team** (you only do this once). Tap the **Team** tab and fill in:
    - Your team **name** and **age group** (this sets the drills, net height, and ball).
    - **Program type** — pick **Season** or **Summer camp**:
@@ -215,10 +242,13 @@ rallyready/
                         of git so deploys and clones stay small.)
   scripts/              Developer self-tests: verify.js (planning engine),
                         verify-feed.js (Ideas feed), verify-sw.js (offline
-                        cache list), verify-i18n.js (EN/RO dictionaries).
+                        cache list), verify-i18n.js (EN/RO dictionaries),
+                        verify-rotations.js (5–1 lessons and drills).
 ```
 
-Want to check the engine yourself? With Node installed, run `node scripts/verify.js`
-from the project folder — it generates full seasons and camps and confirms every
-session is valid. The other three checks run the same way, and all four run
-automatically on every push via GitHub Actions (`.github/workflows/verify.yml`).
+With Node installed, run `node scripts/verify.js` from the project folder to check
+season and camp plans. Run `node scripts/verify-rotations.js` to check all six
+rotations on serve and receive, with and without a libero. It checks foot
+positions, movement paths, servers, English and Romanian coaching cues, position
+guides and the **Run-the-Rotation Offense** drill diagrams. The full test list
+is in [the GitHub Actions workflow](.github/workflows/verify.yml).

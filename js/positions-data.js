@@ -21,6 +21,8 @@ RR.POSITION_ORDER = [
   "Middle blocker", "Libero", "Defensive specialist"
 ];
 
+// startZones refer to the 5–1 lesson's first rotation, before switching to
+// playing positions. L and DS show example replacements in that same lineup.
 RR.POSITION_GUIDES = {
   "Setter": {
     abbr: "S",
@@ -36,14 +38,15 @@ RR.POSITION_GUIDES = {
         "Be the backup attacker: dump the second ball over on a tight pass to keep the defense honest."
       ],
       back: [
-        "Release to the net early from zone 1 without overlapping your neighbours at serve.",
+        "On serve receive, hold your order until the server hits the ball. Then move to the setting target near the net.",
+        "You can set at the net. Stay out of the block and never finish an attack from the front zone if the ball is entirely above the net at contact.",
         "After you set, move — cover your hitter's tip-back or get ready to dig a roll shot.",
         "Play out-of-system balls high to the pins so a hitter still gets a swing."
       ]
     },
     cues: [
       "Beat the ball to the spot — get there early and stopped, then set with your legs, not just your hands.",
-      "Catch the ball high on your forehead in a relaxed triangle and push straight up through it.",
+      "Meet the ball above your forehead with relaxed hands and extend toward the target.",
       "Square your hips and shoulders to the target so every set looks the same to the blockers.",
       "Set the ball, then move: cover your hitter or get ready to dig the tip."
     ],
@@ -53,15 +56,15 @@ RR.POSITION_GUIDES = {
       { miss: "Telegraphing by turning the body toward the target early.", fix: "Hold a neutral, square base until the last instant so the block can't read you." },
       { miss: "Spinny, 'double' hands on the set.", fix: "Contact both hands at the same instant and push — don't throw or carry." }
     ],
-    rotation: "In a 5-1 the setter plays all six rotations and usually starts in zone 1 (right-back), so they can release to the net with two front-row hitters ahead of them. In a 6-2, two setters set only from the back row and hit when they rotate front."
+    rotation: "One setter runs all six rotations in a 5–1. Start in zone 1 in this example. With the setter in the back row (1, 6, 5), all three front-row teammates can hit. With the setter in front (4, 3, 2), two other front-row hitters are available."
   },
 
   "Outside hitter": {
     abbr: "OH",
     tagline: "The go-to attacker on the left pin.",
-    blurb: "The outside hitter (left side) takes the most swings on the team and has to terminate from great sets and scrappy ones alike. They're true six-rotation players — primary passers in serve receive and left-back defenders — so they need to do a bit of everything well.",
+    blurb: "Outside hitters usually attack on the left and handle many of the team's difficult sets. They also pass serves and defend in the back row. Agree on who covers each gap between passers.",
     focusSkills: ["Passing", "Hitting", "Serving", "Defense"],
-    startZones: [4],
+    startZones: [2, 5],
     responsibilities: {
       front: [
         "Attack the high outside ball — including tough, off-the-net sets — and stay aggressive.",
@@ -70,7 +73,7 @@ RR.POSITION_GUIDES = {
       ],
       back: [
         "Pass serve receive — you're a primary passer in most systems.",
-        "Play left-back (zone 5) defense and dig the cross-court hit.",
+        "Move to your assigned defensive spot after the serve and read the hitter's angle.",
         "Be ready for the back-row 'pipe' attack when the offense calls it."
       ]
     },
@@ -86,23 +89,23 @@ RR.POSITION_GUIDES = {
       { miss: "Always hammering cross-court into the block.", fix: "Mix line, tip, and high-hands shots so the defense can't cheat one angle." },
       { miss: "Forgetting to pass because they're thinking about hitting.", fix: "Pass first, THEN transition off the net to attack — every rally starts with the pass." }
     ],
-    rotation: "Two outsides are placed opposite each other in the lineup so one is always front row. They typically start near zones 4 (front-left) and 5 (back-left)."
+    rotation: "Start OH1 in zone 2 and OH2 in zone 5. They stay three spots apart in the serving order, so one is always in front. In this first rotation, OH1 passes on the right and stays there for the first attack."
   },
 
   "Opposite": {
     abbr: "OPP",
     tagline: "The right-side attacker and primary blocker.",
-    blurb: "The opposite lines up diagonally across from the setter. In many systems they never have to pass, which frees them to be a big right-side threat and the team's primary blocker against the other team's best outside hitter. They're also the backup setter.",
+    blurb: "The opposite is three spots from the setter in the serving order. Many teams keep the opposite out of serve receive to prepare for a right-side attack. They often block the other team's outside hitter and can be the backup setter.",
     focusSkills: ["Hitting", "Blocking", "Serving"],
-    startZones: [2],
+    startZones: [4],
     responsibilities: {
       front: [
-        "Attack from the right side (zone 2), including against a well-formed block.",
+        "Usually attack on the right. In our R1 receive pattern, stay left for the first attack.",
         "Be the primary blocker against the opponent's left-side hitter — usually their main scorer.",
-        "Set the second ball when the setter digs or passes the first (you're the backup setter)."
+        "If you're the backup setter, call for the second ball when the setter takes the first."
       ],
       back: [
-        "Hit the back-row attack from zone 1 (the 'red' play) when the offense needs a right-side option.",
+        "For a right-back attack above the net, take off behind the 3 m line without touching it. You can land in front.",
         "Play right-back defense and cover tips behind the block.",
         "Serve aggressively — opposites often carry one of the team's biggest serves."
       ]
@@ -116,7 +119,7 @@ RR.POSITION_GUIDES = {
       { miss: "Drifting under right-side sets and hitting into the antenna.", fix: "Approach from wide so the ball stays in front of your hitting shoulder." },
       { miss: "Late, reaching blocks against the outside hitter.", fix: "Watch the setter's hands, move early, and press the block straight over the net." }
     ],
-    rotation: "The opposite starts diagonally across from the setter, so they're front row whenever the setter is back row — giving the team a right-side hitter in every rotation. They usually start in zone 2 (front-right)."
+    rotation: "With the setter in zone 1, the opposite starts in zone 4. On serve receive, keep the opposite on the left for the first attack. On our serve, have the opposite move right to block once the ball is hit."
   },
 
   "Middle blocker": {
@@ -124,7 +127,7 @@ RR.POSITION_GUIDES = {
     tagline: "The net's first line of defense and quick attacker.",
     blurb: "The middle blocker reads the setter and blocks across the whole net, then hits fast quick-sets to beat the block before it forms. Middles cover the most lateral ground at the net and are usually replaced by the libero in the back row so they can focus on front-row work.",
     focusSkills: ["Blocking", "Hitting"],
-    startZones: [3],
+    startZones: [3, 6],
     responsibilities: {
       front: [
         "Block the middle and close the block on the pins — you set the team's blocking tempo.",
@@ -146,24 +149,24 @@ RR.POSITION_GUIDES = {
       { miss: "Swinging the arms sideways and netting on the block.", fix: "Jump straight up, press over, and pull the hands back down on landing." },
       { miss: "A slow approach, so the quick set arrives too fast.", fix: "Be moving as the pass comes up, loading your jump as the setter touches the ball." }
     ],
-    rotation: "Two middles are placed opposite each other so one is always front row. They start in the middle of the net (zone 3) and are the player most often replaced by the libero once they rotate to the back row."
+    rotation: "Start MB1 in zone 3 and MB2 in zone 6. The middles stay three spots apart, so one is always in front to block. A libero can replace the back-row middle."
   },
 
   "Libero": {
     abbr: "L",
     tagline: "The back-row defensive captain in the off-colour jersey.",
-    blurb: "The libero is a back-row specialist in a contrasting jersey who subs freely (without counting against the team's substitutions) and anchors serve receive and defense. They can't attack a ball above net height or block, but they're the steadiest passer and ball-control player on the floor.",
+    blurb: "The libero wears a contrasting jersey and leads the back row in serve receive and defense. Libero replacements do not count against the team's substitutions. Normally a rally must finish between two replacements.",
     focusSkills: ["Passing", "Defense", "Ball Control"],
     startZones: [6],
     responsibilities: {
       front: [
-        "Liberos play the back row only — they never block or attack a ball above the net."
+        "A libero cannot play a front-row position, block or attempt to block. From anywhere on court, a libero cannot complete an attack if the ball is entirely above the net at contact."
       ],
       back: [
         "Pass the bulk of serve receive with a platform that lands right at the setter's target.",
         "Play the team's best defense — read the hitter and dig the hard-driven ball.",
         "Run down free balls and tips, and be the on-court voice for the back-row defense.",
-        "Hand-set the second ball (from below net height) when the setter digs the first."
+        "When the setter digs, use your forearms in the front zone. If you set with your fingers overhead from that zone, a teammate cannot complete an attack on that ball while it is entirely above the net."
       ]
     },
     cues: [
@@ -177,13 +180,13 @@ RR.POSITION_GUIDES = {
       { miss: "Standing tall in defense and getting handcuffed by hard hits.", fix: "Stay low with weight forward so you can play the ball up off a hard swing." },
       { miss: "Drifting while passing, so the ball shanks off at an angle.", fix: "Beat the ball to the spot, stop, and pass square to the setter." }
     ],
-    rotation: "The libero subs in for a middle whenever that middle rotates to the back row, so they're on the floor for most back-row rallies. They never rotate to the front row and don't count against the team's substitution total."
+    rotation: "After the referee checks the starting six, the libero can replace MB2 in zone 6. Bring MB2 back when that spot reaches zone 4. Under USA Volleyball indoor rules, the libero can serve in one spot in the order per set."
   },
 
   "Defensive specialist": {
     abbr: "DS",
     tagline: "A back-row sub who passes and plays defense.",
-    blurb: "The defensive specialist comes in to strengthen the back row — passing and defense — but unlike the libero they use a normal substitution and can serve and rotate normally. DS is a great role for steady, scrappy players who win rallies with ball control.",
+    blurb: "A defensive specialist (DS) strengthens passing and defense. The DS wears the team jersey, uses a regular substitution and can serve in the spot they take over.",
     focusSkills: ["Passing", "Defense", "Serving"],
     startZones: [5],
     responsibilities: {
@@ -205,7 +208,7 @@ RR.POSITION_GUIDES = {
       { miss: "Passing on the move and shanking the ball.", fix: "Get there early, stop, and present a still platform to target." },
       { miss: "Serving tentatively when subbed in specifically to serve.", fix: "Trust your routine and serve aggressively at a target zone." }
     ],
-    rotation: "A DS uses a regular substitution (so the sub count matters) and can serve, unlike the libero. Coaches often sub a DS in for a front-row hitter once that hitter rotates to the back row."
+    rotation: "In this example the DS takes OH2's place in zone 5. At the next side-out that spot moves to zone 4. You can bring OH2 back with a legal substitution or let the DS play in the front row."
   }
 };
 

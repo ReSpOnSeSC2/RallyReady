@@ -12,16 +12,10 @@ RR.lineup = (function () {
 
   var ui = RR.ui;
   var h = ui.h;
+  var t = RR.i18n ? RR.i18n.t : function (s) { return s; };
 
   // Court zones (net at the top). Front row: 4-3-2; back row: 5-6-1.
-  var ZONES = [
-    { z: 1, x: 7.1, y: 7, row: "back",  label: "Zone 1 · back-right (serves first)" },
-    { z: 2, x: 7.1, y: 3, row: "front", label: "Zone 2 · front-right" },
-    { z: 3, x: 4.5, y: 3, row: "front", label: "Zone 3 · front-middle" },
-    { z: 4, x: 1.9, y: 3, row: "front", label: "Zone 4 · front-left" },
-    { z: 5, x: 1.9, y: 7, row: "back",  label: "Zone 5 · back-left" },
-    { z: 6, x: 4.5, y: 7, row: "back",  label: "Zone 6 · back-middle" }
-  ];
+  var ZONES = RR.positions.ZONES;
   // Render the selects in a natural reading order (front row first, then back).
   var SELECT_ORDER = [4, 3, 2, 5, 6, 1];
 
@@ -56,6 +50,8 @@ RR.lineup = (function () {
   }
 
   function render(host) {
+    if (RR.rotationsUI && RR.rotationsUI.entry) host.appendChild(RR.rotationsUI.entry());
+
     if (!(RR.team && RR.team.isSetUp && RR.team.isSetUp())) {
       host.appendChild(ui.emptyState({
         title: "Set up a team first",
@@ -82,7 +78,7 @@ RR.lineup = (function () {
     }
 
     host.appendChild(h("p", { class: "screen-sub",
-      text: "Place your starting six. Numbers are the rotation zones — players rotate clockwise 1→6." }));
+      text: "Place your starting six. If you serve first, the player in zone 1 serves. If you receive first, the player in zone 2 rotates to zone 1 to serve when you win the rally." }));
 
     var body = h("div", { class: "lineup-body" });
     host.appendChild(body);
@@ -94,11 +90,12 @@ RR.lineup = (function () {
       body.appendChild(slotsCard());
       body.appendChild(h("section", { class: "card lineup-tips" }, [
         h("span", { class: "eyebrow", text: "Overlap basics" }),
-        h("p", { class: "muted", text: "At the moment the server contacts the ball, each player must be in their rotational order: front-row players ahead of their back-row partner, and right/centre/left in order across each row. Once the ball is served, players can move anywhere." })
+        h("p", { class: "muted", text: "USA Volleyball indoor rules apply to both teams at serve contact. Check feet from left to right (4–3–2 and 5–6–1). Keep 4 ahead of 5, 3 ahead of 6 and 2 ahead of 1. When your team serves, skip checks involving the server in spot 1." }),
+        h("p", { class: "muted", text: "After contact, players can switch spots. Their front-row or back-row status stays the same. Rotate clockwise only when you win back the serve (1 → 6 → 5 → 4 → 3 → 2 → 1)." })
       ]));
       var clear = h("button", { type: "button", class: "btn btn-ghost btn-block lineup-clear" }, ["Clear lineup"]);
       clear.addEventListener("click", function () {
-        if (window.confirm("Clear the whole lineup?")) { clearLineup(); paint(); }
+        if (window.confirm(t("Clear the whole lineup?"))) { clearLineup(); paint(); }
       });
       body.appendChild(clear);
     }
@@ -112,11 +109,11 @@ RR.lineup = (function () {
           x: zoneDef.x, y: zoneDef.y,
           team: p ? (zoneDef.row === "front" ? "a" : "b") : "n",
           label: p ? (p.number || RR.photos.initials(p.name)) : String(zoneDef.z),
-          note: p ? firstName(p.name) : "Zone " + zoneDef.z
+          note: t("Zone") + " " + zoneDef.z + (p ? " · " + firstName(p.name) : "")
         };
       });
       var spec = {
-        w: 9, h: 9, net: 1.2, lines: [{ y: 4.2 }], players: players,
+        w: 9, h: 9, net: 0, lines: [{ y: 3 }], players: players,
         legend: [
           { tone: "a", text: "Front row" },
           { tone: "b", text: "Back row" },
@@ -166,9 +163,9 @@ RR.lineup = (function () {
         hit.setAttribute("class", "lineup-zone");
         hit.setAttribute("role", "button");
         hit.setAttribute("tabindex", "0");
-        hit.setAttribute("aria-label", def.label + (p
-          ? " — " + p.name + ". Tap to change."
-          : " — empty. Tap to assign a player."));
+        hit.setAttribute("aria-label", t(def.label) + " — " + (p
+          ? p.name + ". " + t("Change player")
+          : t("Assign player")));
         hit.addEventListener("click", function () { openPicker(def.z); });
         hit.addEventListener("keydown", function (e) {
           if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
@@ -202,7 +199,7 @@ RR.lineup = (function () {
         list.appendChild(optionRow({
           num: p.number, label: p.name,
           sub: p.position ? RR.positions.abbr(p.position) : "",
-          where: elsewhere ? "In Zone " + elsewhere : "",
+          where: elsewhere ? t("Zone") + " " + elsewhere : "",
           selected: here, pick: function () { choose(p.id); }
         }));
       });
@@ -215,7 +212,7 @@ RR.lineup = (function () {
         class: "lineup-picker__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId
       }, [
         h("div", { class: "lineup-picker__head" }, [
-          h("h3", { id: titleId, class: "lineup-picker__title", text: "Assign " + def.label }),
+          h("h3", { id: titleId, class: "lineup-picker__title", text: t(def.label) }),
           closeBtn
         ]),
         list
@@ -296,7 +293,10 @@ RR.lineup = (function () {
     for (var i = 0; i < roster.length; i++) if (roster[i].id === id) return roster[i];
     return null;
   }
-  function firstName(name) { return String(name || "").trim().split(/\s+/)[0] || ""; }
+  function firstName(name) {
+    var first = Array.from(String(name || "").trim().split(/\s+/)[0]);
+    return first.length > 9 ? first.slice(0, 8).join("") + "…" : first.join("");
+  }
 
   return { render: render };
 })();

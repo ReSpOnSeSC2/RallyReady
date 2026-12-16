@@ -299,19 +299,42 @@ RR.extras = RR.extras || {};
   var rotationAthletes = [
     { id: "rotation-setter", label: "S", role: "setter" },
     { id: "rotation-outside-1", label: "OH1", role: "outside hitter 1" },
-    { id: "rotation-middle-1", label: "M1", role: "middle blocker 1" },
-    { id: "rotation-opposite", label: "OP", role: "opposite" },
+    { id: "rotation-middle-1", label: "MB1", role: "middle blocker 1" },
+    { id: "rotation-opposite", label: "OPP", role: "opposite" },
     { id: "rotation-outside-2", label: "OH2", role: "outside hitter 2" },
-    { id: "rotation-middle-2", label: "M2", role: "middle blocker 2" }
+    { id: "rotation-middle-2", label: "MB2", role: "middle blocker 2" }
   ];
+
+  // CoachCam follows waypoints at equal distance per unit of eased time.
+  // Separate simultaneous crossovers in depth, especially in R4 where the
+  // setter runs along the net, the middle drops and OH2 loops behind both.
+  var releaseLanes = {
+    2: { S: [[6.35, 8.55]], MB1: [[5.8, 7.8]] },
+    3: { S: [[4.8, 8.15]], OH2: [[3.15, 7.8]] },
+    4: { S: [[3.4, 6.35], [5.65, 6.35]], MB2: [[4.5, 7.55]], OH2: [[5.4, 8.3], [3.6, 8.3]] },
+    5: { S: [[5.6, 6.45]], MB2: [[5.7, 7.95]] },
+    6: { OH1: [[3.15, 7.8]] }
+  };
+  var rotationLanes = {
+    2: { S: [[4.5, 6.35], [3.45, 8.2]], MB1: [[4.7, 8.2]], OH1: [[5.75, 9.85]] },
+    // Returning to the R4 front row retraces its release in reverse.
+    3: { S: releaseLanes[4].S.slice().reverse(), MB2: releaseLanes[4].MB2, OH2: releaseLanes[4].OH2.slice().reverse() },
+    4: { S: releaseLanes[5].S, MB2: releaseLanes[5].MB2, OH2: [[4.5, 8.2]], OPP: [[5.75, 9.65]] },
+    6: { OH1: [[4.25, 8.1]] }
+  };
 
   function rotationOffenseScene(rotationNumber) {
     var shift = rotationNumber - 1;
+    // Athletes are listed in service order, the reverse of the clockwise
+    // path. Use the lesson's P1=S, P2=OH1, P3=MB1 opening six here too.
+    function spotFor(athleteIndex, advance) {
+      return rotationSpots[(6 - athleteIndex + shift + advance) % 6];
+    }
     var players = [{ id: "rotation-coach", x: 4.5, y: 1.2, label: "C", team: "coach",
       role: "coach feeder", facing: "south", note: "starts one controlled ball" }];
     var placed = [];
     rotationAthletes.forEach(function (athlete, athleteIndex) {
-      var spot = rotationSpots[(athleteIndex + shift) % rotationSpots.length];
+      var spot = spotFor(athleteIndex, 0);
       var player = {
         id: athlete.id, x: spot.x, y: spot.y, label: athlete.label, team: "a",
         role: athlete.role, facing: "north", courtPosition: spot.code,
@@ -332,8 +355,8 @@ RR.extras = RR.extras || {};
     function offensiveBase(player) {
       if (player.id === setter.id) return setterTarget.slice();
       if (player.row === "front") {
-        if (/outside/.test(player.role)) return [1.65, 6.75];
-        if (player.role === "opposite") return [7.2, 6.75];
+        if (/outside/.test(player.role)) return [rotationNumber === 1 ? 7.65 : 1.65, 6.75];
+        if (player.role === "opposite") return [rotationNumber === 1 ? 1.65 : 7.65, 6.75];
         return [4.5, 6.7];
       }
       // Back-row athletes preserve their legal lane and settle into a true
@@ -358,8 +381,7 @@ RR.extras = RR.extras || {};
         fromActor: setter.id, toActor: attacker.id, sequenceOrder: 2 },
       { from: attackContact, to: [attacker.x < 4.5 ? 6.5 : 2.5, 3.2], kind: "serve",
         label: "4 · " + attacker.label + " attacks from " +
-          (/outside/.test(attacker.role) ? "left pin" :
-            attacker.role === "opposite" ? "right pin" : "middle base") +
+          (attackContact[0] < 3 ? "left pin" : attackContact[0] > 6 ? "right pin" : "middle base") +
           " after starting " + attacker.courtPosition, curve: 0.1,
         fromActor: attacker.id, sequenceOrder: 3 }
     ];
@@ -373,7 +395,7 @@ RR.extras = RR.extras || {};
         label: player.id === setter.id
           ? "setter releases from " + player.courtPosition + " to target"
           : player.label + " releases from " + player.courtPosition + " to offensive base",
-        curve: (athleteIndex - 2.5) * 0.025,
+        via: (releaseLanes[rotationNumber] || {})[player.label] || [],
         playerIndex: athleteIndex + 1, actor: player.id,
         motionId: player.id === setter.id ? "sprint" : "shuffle",
         simultaneousGroup: "ball-in-and-offense-release",
@@ -382,7 +404,7 @@ RR.extras = RR.extras || {};
       });
     });
     var nextRotation = placed.map(function (player, athleteIndex) {
-      var nextSpot = rotationSpots[(athleteIndex + shift + 1) % rotationSpots.length];
+      var nextSpot = spotFor(athleteIndex, 1);
       return {
         actor: player.id, from: [player.x, player.y], to: [nextSpot.x, nextSpot.y],
         kind: "move", label: player.label + " · " + player.courtPosition + " → " + nextSpot.code
@@ -391,7 +413,8 @@ RR.extras = RR.extras || {};
     nextRotation.forEach(function (route, athleteIndex) {
       paths.push({
         from: offenseBases[route.actor].slice(), to: route.to.slice(), kind: "move",
-        label: route.label + " after the rep", curve: (athleteIndex - 2.5) * 0.035,
+        label: route.label + " after the rep",
+        via: (rotationLanes[rotationNumber] || {})[placed[athleteIndex].label] || [],
         playerIndex: athleteIndex + 1, actor: route.actor, motionId: "sprint",
         simultaneousGroup: "clockwise-next-rotation",
         stepIndices: [2, 3],

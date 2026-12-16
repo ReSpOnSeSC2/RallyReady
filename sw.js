@@ -2,7 +2,7 @@
 // Install one coherent release of the app before claiming any page. Keep its
 // HTML and scripts together until the next worker activates and reloads the page.
 // On release, advance this version, the HTML marker, and the URLs of changed shell files.
-const CACHE_VERSION = "rallyready-v94";
+const CACHE_VERSION = "rallyready-v95";
 const RELEASE = CACHE_VERSION.split("-v")[1];
 // Large demos are warmed after activation and reused by later shell releases.
 // Change this cache name if bundled media changes at an existing URL.
@@ -12,13 +12,20 @@ const LEGACY_MEDIA_RELEASES = [90, 91];
 // Core app files are installed together. Demonstration assets listed here are
 // cached on demand and warmed separately, so they never delay a shell update.
 const APP_SHELL = [
-  "./index.html?v=94",
+  "./index.html?v=95",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-512-maskable.png",
   "./fonts/bricolage-grotesque.var.woff2",
   "./fonts/hanken-grotesk.var.woff2",
+  "./images/rotations/maple.webp",
+  "./images/rotations/players.webp",
+  "./images/rotations/libero.webp",
+  "./images/rotations/huddle.webp",
+  "./images/rotations/pass.webp",
+  "./images/rotations/set.webp",
+  "./images/rotations/serve.webp",
   "./images/drill-motion/attack-atlas.webp",
   "./images/drill-motion/band-atlas.webp",
   "./images/drill-motion/block-atlas.webp",
@@ -71,16 +78,19 @@ const APP_SHELL = [
   "./css/drill-human-motion.css",
   "./css/drill-choreography.css",
   "./css/coachcam-3d.css",
-  "./css/feed.css?v=93",
+  "./css/feed.css?v=95",
   "./css/club-practice.css?v=93",
   "./css/club-practice-court.css?v=94",
   "./css/print.css?v=93",
+  "./css/rotations.css?v=95",
+  "./css/rotations-editor.css?v=95",
+  "./css/rotations-print.css?v=95",
   "./js/state.js?v=93",
   "./js/i18n.js?v=93",
-  "./js/i18n-ui.js?v=93",
+  "./js/i18n-ui.js?v=95",
   "./js/i18n-content.js",
   "./js/i18n-content2.js",
-  "./js/i18n-positions.js",
+  "./js/i18n-positions.js?v=95",
   "./js/drills.js",
   "./js/drills-2.js",
   "./js/drills-3.js",
@@ -100,8 +110,9 @@ const APP_SHELL = [
   "./js/tips-tts.js",
   "./js/terms.js",
   "./js/tips-visuals.js",
-  "./js/positions-data.js",
-  "./js/positions.js",
+  "./js/rotations.js?v=95",
+  "./js/positions-data.js?v=95",
+  "./js/positions.js?v=95",
   "./js/periodization.js",
   "./js/generator.js",
   "./js/diagram-images.js",
@@ -112,7 +123,7 @@ const APP_SHELL = [
   "./js/extras-data-2.js",
   "./js/extras-data-3.js",
   "./js/extras-data-4.js",
-  "./js/extras-data-5.js",
+  "./js/extras-data-5.js?v=95",
   "./js/extras-data-6.js",
   "./js/extras-data-7.js",
   "./js/extras-data-8.js",
@@ -139,8 +150,16 @@ const APP_SHELL = [
   "./js/roster.js",
   "./js/players-ui.js",
   "./js/player-profile.js",
-  "./js/positions-ui.js",
-  "./js/lineup.js",
+  "./js/positions-ui.js?v=95",
+  "./js/lineup.js?v=95",
+  "./js/rotations-guide.js?v=95",
+  "./js/rotations-court.js?v=95",
+  "./js/rotations-practice.js?v=95",
+  "./js/rotations-editor.js?v=95",
+  "./js/rotations-check.js?v=95",
+  "./js/rotations-quiz.js?v=95",
+  "./js/rotations-print.js?v=95",
+  "./js/rotations-ui.js?v=95",
   "./js/calendar.js",
   "./js/team.js",
   "./js/season.js",
@@ -156,7 +175,7 @@ const APP_SHELL = [
   "./js/club-practice.js?v=94",
   "./js/club-practice-court.js?v=94",
   "./js/club-practice-ui.js?v=93",
-  "./js/app.js?v=93"
+  "./js/app.js?v=95"
 ];
 
 const scope = new URL(self.registration.scope);
@@ -164,6 +183,9 @@ const documentUrl = new URL(`index.html?v=${RELEASE}`, scope);
 const shellUrls = APP_SHELL.map((path) => new URL(path, scope));
 
 function isMedia(url) {
+  // The lesson's small images are required for its interactive court. Install
+  // them with the shell, ahead of the optional drills and 3D models.
+  if (url.pathname.startsWith(scope.pathname + "images/rotations/")) return false;
   return url.origin === scope.origin && url.pathname.startsWith(scope.pathname) &&
     /^(images|models|vendor)\//.test(url.pathname.slice(scope.pathname.length));
 }

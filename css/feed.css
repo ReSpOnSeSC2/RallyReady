@@ -315,6 +315,11 @@
 .deck-btn { min-height: var(--tap-min); }
 .deck-btn--skip { flex: 1; }
 .deck-btn--save { flex: 1.4; }
+.deck-controls .deck-btn { min-width: 0; padding-inline: 10px; }
+@media (max-width: 390px) {
+  .deck-controls .deck-btn { font-size: 14px; gap: 5px; }
+  .deck-controls .deck-btn--undo { padding-inline: 8px; }
+}
 .deck-swipe-tip {
   margin: 0;
   text-align: center;

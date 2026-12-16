@@ -1,0 +1,94 @@
+/* Leave room for print.css's 16 mm margins on both Letter and A4. All marks
+   that identify the setter, net and lines survive grayscale or no backgrounds. */
+@media print {
+  #rr-print-area.rp {
+    font: 10.5pt/1.25 var(--font-stack);
+    color: #111923;
+    max-width: 178mm;
+    margin: auto;
+  }
+  .rp p { margin: 0; }
+  .rp header, .rp-key, .rp h2, .rp-order h3, .rp-order p, .rp footer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2mm;
+  }
+  .rp header {
+    border-top: 2pt solid;
+    padding: 2.5mm 0 1mm;
+    font: 800 13pt var(--font-display);
+    letter-spacing: -.025em;
+  }
+  .rp h1 { font-size: 22pt; }
+  .rp-key {
+    margin-top: 2.5mm;
+    padding: 1.7mm 0;
+    border-block: .75pt solid #98a1aa;
+    font-size: 10pt;
+  }
+  .rp-key strong, .rp footer b { margin-right: .6mm; }
+
+  .rp-row { margin-top: 3.5mm; }
+  .rp h2 {
+    color: #005764;
+    font-size: 13pt;
+    margin-bottom: 2mm;
+  }
+  .rp h2 span { font: 700 10.5pt var(--font-stack); letter-spacing: 0; }
+  .rp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7mm; }
+  .rp-order h3 { font-size: 14pt; }
+  .rp-order h3 span { font: 700 10pt var(--font-stack); letter-spacing: 0; }
+  .rp-net {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 8pt;
+    letter-spacing: .14em;
+    line-height: 1.2;
+  }
+  .rp-court {
+    border: 1pt solid;
+    border-top-width: 2.5pt;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr 2fr;
+    aspect-ratio: 1;
+    margin-bottom: 1mm;
+  }
+  .rp-spot { display: grid; place-items: center; }
+  .rp-spot:nth-child(-n + 3) { border-bottom: .8pt solid; }
+  .rp-spot span {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    width: 14.5mm;
+    height: 14.5mm;
+    line-height: 1;
+  }
+  .rp-spot small { font-weight: 600; font-size: 9pt; margin-bottom: .6mm; }
+  .rp-spot b { font-size: 13pt; font-weight: 800; }
+  .rp-setter {
+    color: #913600;
+    border: 1.8pt solid;
+    border-radius: 50%;
+  }
+  .rp-order p { font-size: 10pt; }
+  .rp-order p + p { border-top: .6pt dotted #98a1aa; margin-top: .6mm; padding-top: .6mm; }
+  .rp-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    border-top: 1pt solid;
+    margin-top: 3.5mm;
+    padding-top: 2.5mm;
+    font-size: 10pt;
+  }
+  .rp-rules h3 { font-size: 11.5pt; margin-bottom: 1mm; }
+  .rp footer {
+    border-top: .75pt solid #98a1aa;
+    margin-top: 2.5mm;
+    padding-top: 2mm;
+    font-size: 9.5pt;
+  }
+}

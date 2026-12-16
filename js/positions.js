@@ -94,45 +94,49 @@ RR.positions = (function () {
   }
 
   // ---- Rotation / overlap court diagram -------------------------------------
-  // A schematic half-court showing the six rotational zones, with the position's
-  // usual starting zone(s) highlighted. Fed to RR.diagram.figure (js/diagram.js).
-  // Zone layout (net at the top):  front  4  3  2   /   back  5  6  1
-  var ZONE_XY = {
-    4: [1.9, 3], 3: [4.5, 3], 2: [7.1, 3],
-    5: [1.9, 7], 6: [4.5, 7], 1: [7.1, 7]
-  };
+  // Shared with the starting-lineup builder. Metres from the left sideline
+  // and net on our 9 m × 9 m side. These are teaching spots, not fixed boxes.
+  var ZONES = [
+    { z: 1, x: 7.5, y: 6,   row: "back",  label: "Zone 1 · back-right" },
+    { z: 2, x: 7.5, y: 1.5, row: "front", label: "Zone 2 · front-right" },
+    { z: 3, x: 4.5, y: 1.5, row: "front", label: "Zone 3 · front-middle" },
+    { z: 4, x: 1.5, y: 1.5, row: "front", label: "Zone 4 · front-left" },
+    { z: 5, x: 1.5, y: 6,   row: "back",  label: "Zone 5 · back-left" },
+    { z: 6, x: 4.5, y: 6,   row: "back",  label: "Zone 6 · back-middle" }
+  ];
   function rotationSpec(pos) {
     var g = get(pos);
     var starts = (g && g.startZones) || [];
-    var players = Object.keys(ZONE_XY).map(function (zoneStr) {
-      var zone = +zoneStr;
-      var xy = ZONE_XY[zone];
-      var here = starts.indexOf(zone) !== -1;
+    var order = RR.rotations && RR.rotations.order;
+    var t = RR.i18n ? RR.i18n.t : function (s) { return s; };
+    var players = ZONES.map(function (zone) {
+      var here = starts.indexOf(zone.z) !== -1;
+      var role = order && order[zone.z - 1];
+      if (here && (!role || g.abbr === "L" || g.abbr === "DS")) role = g.abbr;
       return {
-        x: xy[0], y: xy[1],
+        x: zone.x, y: zone.y,
         team: here ? "a" : "n",
-        label: String(zone),
-        note: here ? (g ? g.abbr : "start") : ""
+        label: String(zone.z),
+        note: role || ""
       };
     });
+    // Keep the live SVG. The static role illustrations show playing bases,
+    // which can differ from the order at the start of this rotation.
     return {
-      // In the image program as "rotation:<role abbr>" (see js/diagram-images.js)
-      // so each role can show its own illustrated rotation wheel when generated.
-      template: "rotation:" + (g && g.abbr ? g.abbr : "base"),
-      w: 9, h: 9,
-      net: 1.2,
-      lines: [{ y: 4.2 }],     // the attack (3 m) line
+      title: t("5–1 example · Rotation 1") + (g ? " · " + g.abbr : ""),
+      w: 9, h: 9, net: 0, lines: [{ y: 3 }],
       players: players,
       legend: [
-        { tone: "a", text: "Usual start" },
-        { tone: "n", text: "Court zone (rotation order 1→6)" }
+        { tone: "a", text: "Selected role" },
+        { tone: "n", text: "Other players" }
       ],
-      caption: "Numbers are the six rotation zones; players rotate clockwise 1→6. The net is at the top."
+      caption: t("Net at the top. Numbers mark zones. When you win back the serve, move one spot clockwise (1 → 6 → 5 → 4 → 3 → 2 → 1).")
     };
   }
 
   return {
     LIST: LIST,
+    ZONES: ZONES,
     SELECT_OPTIONS: SELECT_OPTIONS,
     GUIDES: GUIDES,
     isCoachable: isCoachable,

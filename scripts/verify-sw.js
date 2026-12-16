@@ -286,7 +286,10 @@ async function verifyReleaseLifecycle() {
   documentBody = html;
   await fire("install");
   ok(skipped === 1, "worker requests activation after installing its core shell");
-  ok(network.every((url) => !/\/(images|models|vendor)\//.test(url)), "large demos do not delay worker installation");
+  const boardAssets = ["huddle", "libero", "maple", "pass", "players", "serve", "set"]
+    .map(name => new URL("images/rotations/" + name + ".webp", scope).href);
+  ok(network.every((url) => !/\/(images|models|vendor)\//.test(url) || boardAssets.includes(url)),
+    "large demos do not delay worker installation");
   await fire("activate");
   ok(claimed === 1, "worker claims clients on activation");
   ok((await caches.keys()).includes("unrelated-cache"), "worker keeps unrelated origin caches");
@@ -295,6 +298,9 @@ async function verifyReleaseLifecycle() {
   ok(await load("./?older-bookmark=1", "navigate") === html, "offline root serves the installed HTML release");
   ok(await load("index.html", "navigate") === html, "installed app start URL serves the pinned HTML release");
   ok(await load(appPath) === new URL(appPath, scope).href, "installed app serves its router despite an older cached version");
+  for (const url of boardAssets) {
+    ok(await load(url) === url, "5–1 board ready offline before demo warmup: " + url);
+  }
   ok(await load(demoUrl) === "existing demo", "legacy offline media remains available during activation");
   await fire("message", { data: { type: "RALLYREADY_WARM_MEDIA" } });
   ok(!(await caches.keys()).includes("rallyready-v91"), "warmup retires the old cache after migrating its media");

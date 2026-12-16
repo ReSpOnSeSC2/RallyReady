@@ -990,9 +990,17 @@
       "Niciun exercițiu potrivit pentru această grupă de vârstă încă — răsfoiește toată biblioteca în fila Exerciții.",
     "Tap a drill for the full setup, cues and video. These work the skills this position lives in.":
       "Apasă pe un exercițiu pentru pregătire, indicații și video. Acestea lucrează tehnicile de care depinde acest post.",
+    "5–1 example · Rotation 1": "Exemplu de 5–1 · Rotația 1",
+    "Selected role": "Postul selectat",
+    "Other players": "Ceilalți jucători",
+    "Net at the top. Numbers mark zones. When you win back the serve, move one spot clockwise (1 → 6 → 5 → 4 → 3 → 2 → 1).":
+      "Fileul e sus. Numerele arată zonele. Când recuperați serviciul, rotiți o poziție în sensul acelor de ceasornic (1 → 6 → 5 → 4 → 3 → 2 → 1).",
 
     // ---- lineup.js ----
-    "Zone 1 · back-right (serves first)": "Zona 1 · spate-dreapta (servește prima)",
+    "Zone": "Zona",
+    "Change player": "Schimbă jucătorul",
+    "Assign player": "Alege un jucător",
+    "Zone 1 · back-right": "Zona 1 · spate-dreapta",
     "Zone 2 · front-right": "Zona 2 · față-dreapta",
     "Zone 3 · front-middle": "Zona 3 · față-mijloc",
     "Zone 4 · front-left": "Zona 4 · față-stânga",
@@ -1004,11 +1012,13 @@
     "Add players to your squad first, then place them into the rotation here.":
       "Adaugă întâi jucători în lot, apoi așază-i în rotație aici.",
     "Add players": "Adaugă jucători",
-    "Place your starting six. Numbers are the rotation zones — players rotate clockwise 1→6.":
-      "Așază cei șase titulari. Numerele sunt zonele de rotație — jucătorii se rotesc în sensul acelor de ceas 1→6.",
+    "Place your starting six. If you serve first, the player in zone 1 serves. If you receive first, the player in zone 2 rotates to zone 1 to serve when you win the rally.":
+      "Așază cei șase titulari. Dacă începeți la serviciu, servește jucătorul din zona 1. Dacă începeți la preluare, când câștigați punctul, jucătorul din zona 2 trece în zona 1 și servește.",
     "Overlap basics": "Regulile de suprapunere",
-    "At the moment the server contacts the ball, each player must be in their rotational order: front-row players ahead of their back-row partner, and right/centre/left in order across each row. Once the ball is served, players can move anywhere.":
-      "În momentul în care jucătorul atinge mingea la serviciu, fiecare trebuie să fie în ordinea de rotație: jucătorii din linia din față înaintea partenerului din spate, iar dreapta/centru/stânga în ordine pe fiecare linie. După ce mingea e servită, jucătorii se pot mișca oriunde.",
+    "USA Volleyball indoor rules apply to both teams at serve contact. Check feet from left to right (4–3–2 and 5–6–1). Keep 4 ahead of 5, 3 ahead of 6 and 2 ahead of 1. When your team serves, skip checks involving the server in spot 1.":
+      "La voleiul în sală, regulamentul USA Volleyball se aplică ambelor echipe în momentul lovirii mingii la serviciu. Verifică poziția picioarelor de la stânga la dreapta (4–3–2 și 5–6–1). Ține 4 în fața lui 5, 3 în fața lui 6 și 2 în fața lui 1. Când echipa ta servește, omite verificările care implică jucătorul de la serviciu din poziția 1.",
+    "After contact, players can switch spots. Their front-row or back-row status stays the same. Rotate clockwise only when you win back the serve (1 → 6 → 5 → 4 → 3 → 2 → 1).":
+      "După lovirea mingii, jucătorii pot schimba locurile. Fiecare rămâne jucător de linia întâi sau a doua. Rotiți în sensul acelor de ceasornic doar când recuperați serviciul (1 → 6 → 5 → 4 → 3 → 2 → 1).",
     "Clear lineup": "Golește formația",
     "Clear the whole lineup?": "Golești toată formația?",
     "Empty zone": "Zonă goală",
