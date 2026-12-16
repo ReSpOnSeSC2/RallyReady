@@ -2,7 +2,7 @@
 // Install one coherent release of the app before claiming any page. Keep its
 // HTML and scripts together until the next worker activates and reloads the page.
 // On release, advance this version, the HTML marker, and the URLs of changed shell files.
-const CACHE_VERSION = "rallyready-v98";
+const CACHE_VERSION = "rallyready-v99";
 const RELEASE = CACHE_VERSION.split("-v")[1];
 // Large demos are warmed after activation and reused by later shell releases.
 // Change this cache name if bundled media changes at an existing URL.
@@ -12,7 +12,7 @@ const LEGACY_MEDIA_RELEASES = [90, 91];
 // Core app files are installed together. Demonstration assets listed here are
 // cached on demand and warmed separately, so they never delay a shell update.
 const APP_SHELL = [
-  "./index.html?v=98",
+  "./index.html?v=99",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -80,8 +80,8 @@ const APP_SHELL = [
   "./css/club-practice.css?v=93",
   "./css/club-practice-court.css?v=94",
   "./css/print.css?v=93",
-  "./css/rotations.css?v=97",
-  "./css/rotations-editor.css?v=98",
+  "./css/rotations.css?v=99",
+  "./css/rotations-editor.css?v=99",
   "./css/rotations-roster.css?v=98",
   "./css/rotations-print.css?v=95",
   "./js/state.js?v=93",

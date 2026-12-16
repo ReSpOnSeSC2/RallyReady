@@ -33,6 +33,11 @@
 @media (min-width:851px) and (max-width:1040px) {
   .rb-main { grid-template-columns:minmax(320px,37%) minmax(0,1fr); }
 }
+@media (max-width:850px) {
+  .rt .rt-badge.is-named { inset:4%; }
+  .rt .rt-player .rt-badge.is-named > b { font-size:clamp(9px,4.75cqw,22px); }
+  .rt .rt-badge.is-named > small { font-size:clamp(8px,3.55cqw,16px); }
+}
 @container (max-width:185px) {
   .rt .rt-player .rt-badge.is-named > b { font-size:4.6cqw; }
 }
@@ -141,15 +146,17 @@
   .re-editor { display:block; max-width:600px; margin:auto; }
   .re-main { border-right:none; }
   .re-editor .rt-arena { height:auto; aspect-ratio:.91; }
-  .re-editor .rt-wood { width:79%; }
-  .re-editor .is-serving .rt-wood { width:68%; }
+  .re-editor .rt-wood { width:85%; top:9%; }
+  .re-editor .is-serving .rt-wood { width:73%; }
+  .re-editor .rt-arena:not(.is-serving) .rt-line b { left:-4.4%; }
+  .re-editor .rt-arena:not(.is-serving) .rt-line:before { display:none; }
   .re-tools, .re-tabs { padding:6px 10px; }
   .re-side { padding:5px 12px 16px; gap:10px; max-height:none; overflow:visible; }
   .re-selection { display:contents; }
   .re-adjust { order:-1; margin:0; }
   .re-result { padding:9px 12px; }
   .re-side p { font-size:14px; }
-  .re-editor .rt-caption, .re-editor .is-serving .rt-caption { bottom:1%; }
+  .re-editor .rt-caption, .re-editor .is-serving .rt-caption { bottom:1%; font-size:clamp(12px,3.5cqw,15px); }
   .re-selection strong { font-size:16px; }
 }
 @media (orientation:landscape) and (max-height:565px) {
@@ -160,8 +167,8 @@
   .re-side { gap:9px; padding:8px; max-height:calc(100dvh - 47px); overflow:auto; }
   .re-adjust { order:0; }
   .re-editor .rt-arena { height:calc(100dvh - 92px); aspect-ratio:auto; }
-  .re-editor .rt-wood { width:min(79%, 74cqh); }
-  .re-editor .is-serving .rt-wood { width:min(74%, 64cqh); }
+  .re-editor .rt-wood { width:min(83%, 78cqh); top:11%; }
+  .re-editor .is-serving .rt-wood { width:min(76%, 68cqh); }
   .re-editor .rt-caption { display:none; }
   .re-tools { position:fixed; top:0; right:58px; z-index:10; }
   .re-tabs,.re-tools { padding:2px 7px; }

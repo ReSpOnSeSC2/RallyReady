@@ -384,7 +384,9 @@ body[data-route="rotations"] {
   .rb-nav strong { min-width:34px; font-size:17px; }
   .rb-aside { display:flex; flex-direction:column; align-items:stretch; padding:15px; }
   .rb-intro h3 { font-size:20px; }
-  .rb .rt-arena { width:100%; max-width:335px; align-self:center; }
+  .rb .rt-arena { width:100%; max-width:360px; align-self:center; aspect-ratio:.94; }
+  .rb .rt-wood { width:86%; top:8%; }
+  .rb .rt-arena.is-serving .rt-wood { width:76%; }
   .rb tbody tr { padding:15px 14px; gap:5px 9px; }
   .rb-footer { padding:12px; flex-wrap:wrap; }
   .rb-footer p { flex-basis:100%; }
@@ -541,9 +543,16 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
   .rt-long, .rt-choice small { display:none; }
   .rt-short { display:block; }
   .rt-choice { min-height: 56px; padding:6px; }
-  .rt-arena { aspect-ratio:1.14; }
-  .rt-wood { width:71%; }
-  .rt-arena.is-serving .rt-wood { width:62%; }
+  .rt-arena { aspect-ratio:1.07; }
+  .rt-wood { width:75%; }
+  .rt-arena.is-serving .rt-wood { width:66%; }
+  /* Keep the same court coordinates and enough room between moving dots
+     on the closest switch. All lettering scales with the square floor. */
+  .rt-player { width:18%; }
+  .rt-badge { inset:5%; font-size:clamp(11.5px,4.55cqw,22px); }
+  .rt-badge span { font-size:clamp(10.5px,3.55cqw,16px); }
+  .rt-net b, .rt-line b { font-size:clamp(11px,3.55cqw,14px); }
+  .rt-caption { font-size:clamp(12px,3.55cqw,15px); }
   .rt-play { min-width:83px; }
   .rt-play span:not(.rt-icon) { display:inline; }
   .rt-hint { margin-top:9px; }
@@ -577,9 +586,16 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
   .rt-phase b { width:18px; height:18px; font-size:11px; }
   .rt-play { min-width:40px; margin-left:2px; min-height:40px; }
   .rt-play span:not(.rt-icon) { display:none; }
-  .rt-arena { aspect-ratio: .99; }
-  .rt-wood { width:81%; }
-  .rt-arena.is-serving .rt-wood { width:70%; }
+  .rt-arena { aspect-ratio:.975; }
+  /* Custom spots can extend to the very back of the service strip. */
+  .rt-board .rt-arena.is-custom { aspect-ratio:.94; }
+  .rt-wood { width:86%; }
+  .rt-arena.is-serving .rt-wood { width:76%; }
+  .rt-board .rt-arena:not(.is-serving) .rt-caption { line-height:1.15; bottom:1.65%; }
+  .rt-line b { left:-4.05%; }
+  .rt-arena.is-serving .rt-line b { left:-7.75%; }
+  .rt-arena:not(.is-serving) .rt-line:before { display:none; }
+  .rt-line:after { width:4%; }
   .rt-controls { gap:12px; padding:7px 10px; }
   .rt-mode { font-size:13px; min-height:36px; padding-inline: 9px; }
   .rt-toggle { gap:5px; font-size:13px; }
@@ -608,8 +624,6 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
   .rt-intro h1 { font-size:22px; }
   .rt-hint .rt-icon { display:none; }
   .rt-hint { font-size:12px; }
-  .rt-line b { left:-6%; }
-  .rt-line:before { display:none; }
   .rt-photo-titles { padding-inline:12px; }
   .rt-photo h2 { font-size:23px; }
 }
