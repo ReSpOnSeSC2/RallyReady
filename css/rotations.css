@@ -627,3 +627,14 @@ body:has(.rt-dialog[open]) { overflow:hidden; }
   .rt-photo-titles { padding-inline:12px; }
   .rt-photo h2 { font-size:23px; }
 }
+
+/* Overlap guides sit above the editor's legal area and below the dots. */
+.rt-guides {
+  z-index:2; pointer-events:none; fill:none; stroke:#ac380e; stroke-width:.085;
+  stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 0 1px #fff);
+}
+.rt-guides .is-invalid { stroke:#a40924; stroke-dasharray:.16 .11; }
+.rt-arena.in-transit .rt-guides, .rt-wood:has(.is-moving) .rt-guides { visibility:hidden; }
+.rt-board .rt-wood:has(.rt-guides) .rt-player.is-tracked:before {
+  border:solid max(2px,.85cqw) #ac380e; box-shadow:0 0 0 .4cqw white;
+}

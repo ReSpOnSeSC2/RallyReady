@@ -31,6 +31,16 @@ RR.rotationsLineups = function (guide, helpers) {
   const setups = item ? store.forLineup(item, shared ? null : commit) : store;
   const roster = RR.rotationsRoster(guide, item, commit);
   const state = shared ? store.initial(item.start) : setups.restore();
+  const guides = setups.guides();
+  const boardSet = () => ({...setups.bundle(state), guides});
+  const startFor = set => store.situation(set.preferred[item?.start.r || 1]);
+  function setGuide(r, role) {
+    if (guides[r] === role) return true;
+    if (role) guides[r] = role;
+    else delete guides[r];
+    // Students can explore a link without writing into their own lineup.
+    return shared || setups.setGuides(guides);
+  }
   const situation = ({r, serving, libero}) => ({r, serving, libero});
   const describe = s => "R" + s.r + " · " + (s.serving ? t("Serving", "Serviciu") : t("Receiving", "Preluare")) +
     (s.libero ? " · Libero" : t(" · No libero", " · Fără libero"));
@@ -41,7 +51,7 @@ RR.rotationsLineups = function (guide, helpers) {
   const save = btn("rl-save", shared ? t("Save copy", "Salvează copia") : item ? t("Save as", "Copie") :
     t("Save lineup", "Salvează"), () => saveAs());
   const send = shared ? btn("rl-exit", t("Exit", "Ieși"), leave) :
-    btn("rl-share", [icon("share",16), t("Share", "Trimite")], share);
+    btn("rl-share", [icon("share",16), t("Share", "Trimite")], share, t("Share R1–R6", "Trimite R1–R6"));
   const bar = h("div", {class:"rl-bar"}, [opener, save, send]);
   const notice = h("p", {class:"rl-notice", role:"status"});
   if (linked && !incoming) notice.textContent = t("This lineup link is incomplete or invalid. Ask the coach to send it again.",
@@ -69,17 +79,16 @@ RR.rotationsLineups = function (guide, helpers) {
     return body;
   }
   const feedback = () => h("p", {class:"rl-feedback", role:"status"});
-  function listSlots(body, rows) {
-    if (!rows.length) return;
-    body.append(txt("strong", t("Custom positions", "Poziții personalizate")));
+  function listDrafts(body, rows) {
+    const drafts = rows.filter(s => s.draft);
+    if (!drafts.length) return;
+    body.append(txt("strong", t("Unfinished changes", "Modificări neterminate")));
     const list = h("div", {class:"rl-slots"});
-    for (const row of rows) {
-      const select = draft => goTo(situation(row), draft);
+    for (const row of drafts) {
       list.append(h("div", {class:"rl-row"}, [
         txt("span", describe(row)),
-        row.positions && btn("rl-open", t("View","Vezi"), () => select(false)),
-        row.draft && btn("rl-resume", t("Resume draft","Reia ciorna"), () => select(true))
-      ].filter(Boolean)));
+        btn("rl-resume", t("Resume draft","Reia ciorna"), () => goTo(situation(row), true))
+      ]));
     }
     body.append(list);
   }
@@ -90,14 +99,15 @@ RR.rotationsLineups = function (guide, helpers) {
     if (shared) body.append(txt("p", t("Explore all six rotations. Save a copy to keep this lineup on your device.",
       "Explorează cele șase rotații. Salvează o copie pentru a păstra formația pe dispozitiv.")));
     else if (item) {
-      const info = txt("p", "");
-      function details() { info.textContent = t("Starts at ", "Începe în ") + describe(item.start); }
-      details();
+      const info = txt("p", t("Starts at ", "Începe în ") + describe(item.start));
       const start = btn("rl-start", t("Start here", "Începe aici"), () => {
-        if (!commit({start:situation(state)})) { status.textContent = error; return; }
-        details();
-        start.disabled = true;
-        status.textContent = t("Starting rotation updated.", "Rotația de start a fost actualizată.");
+        const key = store.slot(state.r, state.serving, state.libero);
+        const set = setups.bundle(state, {[state.r]:key});
+        if (!commit({start:situation(state), preferred:set.preferred, slots:set.slots})) {
+          status.textContent = error;
+          return;
+        }
+        goTo(item.start, false);
       });
       start.disabled = current(item.start);
       const remove = btn("rl-remove", t("Delete","Șterge"), () => {
@@ -114,7 +124,8 @@ RR.rotationsLineups = function (guide, helpers) {
       body.append(info, actions);
     }
     body.append(status);
-    listSlots(body, setups.list());
+    summary(body, boardSet(), true);
+    listDrafts(body, setups.list());
     if (shared) {
       body.append(btn("rt-button rt-dark", t("Save a copy", "Salvează o copie"), () => saveAs()));
       return;
@@ -123,7 +134,8 @@ RR.rotationsLineups = function (guide, helpers) {
     const list = h("div", {class:"rl-choices"});
     for (const target of [null, ...items]) {
       const active = (target?.id || null) === (item?.id || null);
-      const desc = target ? describe(target.start) : t("Original board and its saved setups", "Tabla originală și așezările ei salvate");
+      const desc = target ? t("R1–R6 · Starts at R", "R1–R6 · Începe în R") + target.start.r :
+        t("R1–R6 on this device", "R1–R6 pe acest dispozitiv");
       const choice = btn("rl-choice", [h("span", {}, [txt("b", target?.name || practice), txt("small", desc)]),
         icon(active ? "ok" : "next",18)], () => {
         if (!target) { activate(null, status); return; }
@@ -152,18 +164,28 @@ RR.rotationsLineups = function (guide, helpers) {
       btn("rl-review", t("Resume draft","Reia ciorna") + " · " + describe(first), () => goTo(first, true))
     ]));
   }
-  function summary(body, rows) {
-    const custom = rows.filter(s => s.positions);
-    body.append(txt("p", t("All six rotations · Serving and receiving · Libero on and off",
-      "Toate cele șase rotații · Serviciu și preluare · Cu și fără libero")));
-    if (custom.length) {
-      body.append(txt("strong", t("Includes your custom positions", "Include pozițiile tale personalizate")),
-        h("div", {class:"rl-included"}, custom.map(row => txt("span",describe(row)))));
-    } else body.append(txt("p", t("All positions use the examples.", "Toate pozițiile folosesc exemplele.")));
+  function summary(body, set, jump = false) {
+    const boards = setups.boards(set);
+    const count = boards.filter(b => b.f.custom).length;
+    body.append(txt("strong", t("All six rotations", "Toate cele șase rotații")),
+      h("div", {class:"rl-included"}, boards.map(b => {
+        const content = [txt("b", "R" + b.r + (b.f.custom ? " ✓" : "")),
+          txt("span", b.serving ? t("Serving", "Serviciu") : t("Receiving", "Preluare")),
+          txt("small", b.libero ? "Libero" : t("No libero", "Fără libero"))];
+        const card = jump ? btn("rl-round", content, () => goTo(situation(b), false), describe(b)) :
+          h("div", {class:"rl-round"}, content);
+        card.classList.toggle("is-custom", !!b.f.custom);
+        return card;
+      })),
+      txt("p", count === 6 ? t("All six use your saved positions.", "Toate cele șase folosesc pozițiile salvate.") :
+        count ? t("✓ marks custom positions. Other courts use the examples.",
+        "✓ indică poziții personalizate. Celelalte terenuri folosesc exemplele.") :
+        t("All six use the example positions.", "Toate cele șase folosesc pozițiile din exemple."), "rl-key"));
   }
   function saveAs(rename = false) {
     const body = panel(rename ? t("Rename lineup", "Redenumește formația") :
-      shared ? t("Save a copy", "Salvează o copie") : t("Save lineup", "Salvează formația"));
+      shared ? t("Save a copy", "Salvează o copie") : t("Save R1–R6", "Salvează R1–R6"));
+    const set = boardSet();
     const input = h("input", {type:"text", maxlength:48, required:true, autocomplete:"off",
       value:rename || shared ? item.name : "", placeholder:t("e.g. Saturday starters", "De ex. Titulari sâmbătă")});
     const status = feedback();
@@ -184,7 +206,7 @@ RR.rotationsLineups = function (guide, helpers) {
         else status.textContent = error;
         return;
       }
-      const record = {id:db.genId("lineup"), teamId:team?.id || null, name, start:situation(state), slots:setups.snapshot(),
+      const record = {id:db.genId("lineup"), teamId:team?.id || null, name, start:startFor(set), ...set,
         assignment:item?.labels ? empty : roster.snapshot()};
       if (item?.labels && Object.keys(item.labels).length) record.labels = item.labels;
       if (!db.saveRotationLineup(record)) { status.textContent = error; return; }
@@ -194,37 +216,28 @@ RR.rotationsLineups = function (guide, helpers) {
     if (!rename) draftNotice(body, rows);
     body.append(form);
     if (!rename) {
-      body.append(txt("strong", t("Starts at ", "Începe în ") + describe(state)));
+      summary(body, set);
       const names = assignments();
       if (Object.keys(names).length) body.append(dotList(names));
       else if (!item?.labels) body.append(txt("p", t("Assign players or show names with Names below the court.",
         "Alege jucătorii sau afișează numele folosind Nume sub teren.")));
-      summary(body, rows);
-      body.append(txt("p", t("Saving opens a separate copy. Changes to the copy stay in this lineup.",
-        "La salvare se deschide o copie separată. Modificările copiei rămân în această formație.")));
+      body.append(txt("p", t("Opens a separate copy at R", "Deschide o copie separată în R") + startFor(set).r + "."));
     }
     input.focus();
     input.select();
   }
   function share() {
-    const body = panel(t("Share lineup", "Trimite formația"));
+    const body = panel(t("Share R1–R6", "Trimite R1–R6"));
     const rows = setups.list();
-    const slots = setups.snapshot();
+    const set = boardSet();
+    const start = startFor(set);
     const labels = assignments();
     const name = item?.name || t("5–1 lineup", "Formație 5–1");
     const status = feedback();
     const names = h("input", {type:"checkbox"});
-    const choices = [situation(state), ...rows.filter(s => s.positions && !current(s))];
-    const custom = s => slots[store.slot(s.r, s.serving, s.libero)];
-    if (item && !current(item.start) && !custom(item.start)) choices.push(item.start);
-    const select = h("select", {}, choices.map((s, i) => h("option", {value:String(i),
-      text:describe(s) + (custom(s) ? t(" · Custom", " · Personalizat") : "")})));
-    // Lead with the coach's saved positions even if she was browsing examples.
-    if (!custom(state) && choices.some(custom)) select.selectedIndex = choices.findIndex(custom);
     body.append(txt("strong", name, "rl-title"),
-      txt("p", t("Anyone with this link can open a copy in RallyReady. Send a new link after changes.",
-        "Oricine are linkul poate deschide o copie în RallyReady. După modificări, trimite un link nou.")),
-      h("label", {class:"rl-starting"}, [t("Open at", "Deschide în"),select]));
+      txt("p", t("One link includes all six rotations, saved variations and player guides. Anyone with the link can open a copy.",
+        "Un singur link include toate cele șase rotații, variantele salvate și liniile de ghidare. Oricine are linkul poate deschide o copie.")));
     if (Object.keys(labels).length) {
       const dots = dotList(labels);
       dots.hidden = true;
@@ -233,8 +246,7 @@ RR.rotationsLineups = function (guide, helpers) {
     }
     const manual = h("input", {type:"text", readonly:true, hidden:true, "aria-label":t("Lineup link","Linkul formației")});
     const link = () => {
-      const token = RR.rotationsLink.encode({name, start:situation(choices[select.selectedIndex]),
-        labels:names.checked ? labels : {}, slots});
+      const token = RR.rotationsLink.encode({name, start, ...set, labels:names.checked ? labels : {}});
       if (!token) {
         status.textContent = t("Couldn’t create the link. Check the lineup and names.", "Nu am putut crea linkul. Verifică formația și numele.");
         return null;
@@ -244,7 +256,6 @@ RR.rotationsLineups = function (guide, helpers) {
     };
     function clear() { manual.hidden = true; manual.value = ""; status.textContent = ""; }
     names.addEventListener("change", clear);
-    select.addEventListener("change", clear);
     const copy = btn("rt-button rl-copy", t("Copy link","Copiază linkul"), async () => {
       const url = link();
       if (!url) return;
@@ -271,7 +282,7 @@ RR.rotationsLineups = function (guide, helpers) {
     else copy.classList.add("rt-dark");
     draftNotice(body, rows);
     body.append(actions, manual, status);
-    summary(body, rows);
+    summary(body, set);
   }
   function names() {
     if (item?.labels) {
@@ -286,5 +297,5 @@ RR.rotationsLineups = function (guide, helpers) {
       saveAs();
     } else edit();
   }
-  return {bar, notice, setups, roster, state, shared, names, saveAs};
+  return {bar, notice, setups, roster, state, shared, names, saveAs, share, boardSet, guides, setGuide};
 };

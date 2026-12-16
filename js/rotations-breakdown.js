@@ -19,6 +19,7 @@ RR.rotationsBreakdown = function (guide, state, actions) {
   // Keep the controls in place as a coach compares successive formations.
   function select(r, serving, libero) {
     const top = el.getBoundingClientRect().top;
+    if (r !== state.r) ({serving, libero} = actions.selectedCourt(r));
     change({r, serving, libero, phase:1, track:serving ? model.lineup(r)[1] : "S"});
     // Above us, the main lesson can change height when its text wraps.
     window.scrollBy(0, el.getBoundingClientRect().top - top);

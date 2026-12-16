@@ -2,7 +2,7 @@
 // Install one coherent release of the app before claiming any page. Keep its
 // HTML and scripts together until the next worker activates and reloads the page.
 // On release, advance this version, the HTML marker, and the URLs of changed shell files.
-const CACHE_VERSION = "rallyready-v100";
+const CACHE_VERSION = "rallyready-v101";
 const RELEASE = CACHE_VERSION.split("-v")[1];
 // Large demos are warmed after activation and reused by later shell releases.
 // Change this cache name if bundled media changes at an existing URL.
@@ -12,7 +12,7 @@ const LEGACY_MEDIA_RELEASES = [90, 91];
 // Core app files are installed together. Demonstration assets listed here are
 // cached on demand and warmed separately, so they never delay a shell update.
 const APP_SHELL = [
-  "./index.html?v=100",
+  "./index.html?v=101",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -80,12 +80,12 @@ const APP_SHELL = [
   "./css/club-practice.css?v=93",
   "./css/club-practice-court.css?v=94",
   "./css/print.css?v=93",
-  "./css/rotations.css?v=99",
-  "./css/rotations-editor.css?v=100",
+  "./css/rotations.css?v=101",
+  "./css/rotations-editor.css?v=101",
   "./css/rotations-roster.css?v=100",
-  "./css/rotations-lineups.css?v=100",
-  "./css/rotations-print.css?v=95",
-  "./js/state.js?v=100",
+  "./css/rotations-lineups.css?v=101",
+  "./css/rotations-print.css?v=101",
+  "./js/state.js?v=101",
   "./js/i18n.js?v=93",
   "./js/i18n-ui.js?v=98",
   "./js/i18n-content.js",
@@ -154,18 +154,18 @@ const APP_SHELL = [
   "./js/lineup.js?v=95",
   "./js/rotations-reasons.js?v=97",
   "./js/rotations-guide.js?v=98",
-  "./js/rotations-court.js?v=98",
+  "./js/rotations-court.js?v=101",
   "./js/rotations-practice.js?v=95",
-  "./js/rotations-setups.js?v=100",
+  "./js/rotations-setups.js?v=101",
   "./js/rotations-roster.js?v=100",
-  "./js/rotations-link.js?v=100",
-  "./js/rotations-lineups.js?v=100",
-  "./js/rotations-editor.js?v=100",
+  "./js/rotations-link.js?v=101",
+  "./js/rotations-lineups.js?v=101",
+  "./js/rotations-editor.js?v=101",
   "./js/rotations-check.js?v=96",
   "./js/rotations-quiz.js?v=96",
-  "./js/rotations-print.js?v=98",
-  "./js/rotations-breakdown.js?v=98",
-  "./js/rotations-ui.js?v=100",
+  "./js/rotations-print.js?v=101",
+  "./js/rotations-breakdown.js?v=101",
+  "./js/rotations-ui.js?v=101",
   "./js/calendar.js",
   "./js/team.js",
   "./js/season.js",

@@ -23,19 +23,19 @@ html[lang=ro] .rl-bar.is-shared .rl-library:before { content:"Primit"; }
   content:"✓"; display:grid; place-items:center; position:absolute; top:-5px; right:-4px; width:19px; height:19px;
   font-size:12px; line-height:1; font-weight:850; color:#fff; border-radius:50%; background:#087466; border:2px solid var(--rt-bg);
 }
-.rl-panel, .rl-form, .rl-form label, .rl-starting, .rl-choices {
+.rl-panel, .rl-form, .rl-form label, .rl-choices {
   display:grid; gap:12px; grid-template-columns:minmax(0,1fr);
 }
 .rl-panel { font-size:15px; overflow-wrap:anywhere; }
 .rl-panel .rl-title { font-size:20px; letter-spacing:-.025em; }
-.rl-form label, .rl-starting { font-weight:750; gap:5px; }
-.rl-panel input[type=text], .rl-panel select {
+.rl-form label { font-weight:750; gap:5px; }
+.rl-panel input[type=text] {
   width:100%; max-width:100%; min-width:0; min-height:46px; border-radius:10px;
   background:var(--surface); color:var(--rt-ink); padding:9px 12px; text-overflow:ellipsis;
   border:1px solid var(--rt-line); font:600 16px/1.2 var(--font-stack);
 }
 .rl-panel .rl-feedback { color:var(--rt-em); }
-.rl-actions, .rl-included, .rl-players, .rl-row, .rl-include { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.rl-actions, .rl-players, .rl-row, .rl-include { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
 .rl-include { cursor:pointer; min-height:44px; font-weight:720; gap:10px; }
 .rl-include input { width:21px; height:21px; accent-color:#087466; }
 .rl-players span { display:inline-flex; align-items:center; gap:5px; padding-right:5px; font-weight:650; font-size:14px; }
@@ -43,8 +43,16 @@ html[lang=ro] .rl-bar.is-shared .rl-library:before { content:"Primit"; }
   display:grid; place-items:center; width:36px; height:36px; font-size:12px; border-radius:50%;
   background:var(--rt-role); color:var(--rt-role-ink);
 }
-.rl-included { max-height:18vh; overflow:auto; }
-.rl-included span { padding:6px 9px; border-radius:8px; background:var(--rt-soft); font-weight:670; font-size:13px; }
+.rl-included { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.rl-round {
+  display:grid; gap:3px; justify-content:start; text-align:left; padding:9px 11px;
+  border:1px solid var(--rt-line); border-radius:10px; font-size:14px; line-height:1.2; font-weight:680;
+}
+.rl-round b { font-size:16px; }
+.rl-round.is-custom { background:color-mix(in srgb,var(--rt-green) 7%,var(--surface)); }
+.rl-round.is-custom b { color:var(--rt-green); }
+.rl-round small, .rl-panel .rl-key { font-size:13px; color:var(--rt-muted); font-weight:550; }
+button.rl-round:hover { border-color:var(--rt-green); }
 .rl-choices { gap:8px; }
 .rl-choice { justify-content:space-between; padding:11px 14px; text-align:left; border:1px solid var(--rt-line); }
 .rl-choice b { font-size:16px; }
@@ -58,12 +66,14 @@ html[lang=ro] .rl-bar.is-shared .rl-library:before { content:"Primit"; }
 .rl-row span { flex:1 1 135px; font-size:14px; font-weight:660; }
 .rl-row button { color:var(--rt-green); }
 .rl-row .rl-resume { color:var(--rt-em); }
-@media (max-width:650px) {
+@media (max-width:570px) {
   .rl-bar { grid-row:2; grid-column:1/-1; margin-top:3px; }
   .rl-bar .rl-library { flex:1; }
   .rl-bar > button { padding-inline:9px; font-size:13px; gap:5px; }
 }
 @media (max-width:365px) {
+  .rl-round { padding:8px 5px; font-size:13px; }
+  .rl-round small { font-size:12px; }
   .rl-bar > button { padding-inline:7px; }
   .rl-bar .rl-share .rt-icon, .rl-bar .rl-library .rt-icon:first-child { display:none; }
   .rl-bar.is-shared .rl-library:before { content:none; }

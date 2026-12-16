@@ -588,6 +588,83 @@ function checkRotationSessions() {
 }
 checkRotationSessions();
 
+// A whole-set save either publishes all six courts or keeps every draft.
+// The starting storage represents a phone that predates named lineups.
+function checkRotationSet() {
+  stored.clear();
+  const store = RR.rotationsSetups;
+  const fallback = {serving:false, libero:false};
+  const json = value => JSON.parse(JSON.stringify(value));
+  const points = f => Object.fromEntries(f.players.map(p => [p.role, Array.from(p.steps[1])]));
+  const edit = (r, serving, libero) => {
+    const f = model.formation(r, serving, libero);
+    const [x,y] = f.by(4).steps[1];
+    f.by(4).steps[1] = [+(x + .05).toFixed(2), y];
+    return {r, serving, libero, f};
+  };
+  const changes = [1,2,3,4,5,6].map(r => edit(r, r === 5, r === 4 || r === 6));
+  const legacy = points(changes[3].f);
+  stored.set("rallyready.rotations.v1.4.receive.libero", JSON.stringify(legacy));
+  stored.set("rallyready.rotations.v1.5.serve.six", JSON.stringify(points(changes[4].f)));
+  const previous = store.bundle(fallback);
+  assert.equal(previous.preferred[4], "4rl");
+  assert.equal(previous.preferred[5], "5sn");
+  assert.equal(Object.keys(previous.slots).length, 6, "Explicit positions even for untouched rotations");
+  assert.deepEqual(points(store.court(4,false,false)), legacy, "Libero switch keeps the positions");
+  assert.ok(!store.court(4,false,false).players.some(p => p.label === "L"));
+  assert.ok(store.setGuides({3:"OH2", 6:"MB2"}));
+  for (const d of changes) assert.ok(store.writeDraft(d.r,d.serving,d.libero,d.f,"S"));
+  const bad = edit(6, false, true);
+  bad.f.by(4).steps[1] = [8,1];
+  const before = [...stored];
+  assert.equal(store.saveAll([...changes.slice(0,5),bad],fallback), false);
+  assert.deepEqual([...stored], before, "A fault in R6 leaves R1–R5 and all drafts untouched");
+  const storage = context.localStorage;
+  context.localStorage = {...storage, setItem(){ throw new Error("Full"); }};
+  assert.equal(store.saveAll(changes,fallback), false);
+  context.localStorage = storage;
+  assert.deepEqual([...stored], before, "A failed batch write retains the old set");
+  assert.ok(store.saveAll(changes,fallback));
+  assert.equal(store.list().some(row => row.draft), false);
+  const saved = store.forLineup().bundle({serving:true, libero:true});
+  assert.deepEqual(json(saved.preferred), {1:"1rn",2:"2rn",3:"3rn",4:"4rl",5:"5sn",6:"6rl"});
+  assert.deepEqual(json(saved.guides), {3:"OH2",6:"MB2"});
+  for (const {r, f} of store.boards(saved)) assert.deepEqual(points(f), points(changes[r-1].f));
+  assert.ok(store.save(4,false,true,model.formation(4,false,true)));
+  assert.ok(!store.load(4,false,true).custom, "Reset cannot revive the legacy court");
+  const lineup = {id:"set", start:{r:4,...fallback}, slots:{}};
+  let writes = 0;
+  const team = store.forLineup(lineup, patch => { writes++; Object.assign(lineup,patch); return true; });
+  assert.ok(team.saveAll(changes, fallback));
+  assert.equal(writes,1);
+  assert.deepEqual(json(lineup.slots), json(saved.slots));
+  assert.deepEqual(json(lineup.start), {r:4, serving:false, libero:true});
+  assert.deepEqual(json(team.guides()), {}, "Guide preferences stay with their own board");
+}
+checkRotationSet();
+
+function checkGuidePaths() {
+  const filename = path.join(root,"js","rotations-court.js");
+  const page = {RR:{rotations:model, ui:{}}, document:{createElement:() => ({getContext:() => ({})})}};
+  page.window = page;
+  vm.runInNewContext(fs.readFileSync(filename,"utf8"),page,{filename});
+  const paths = page.RR.rotationsCourt.guidePaths;
+  for (let r = 1; r <= 6; r++) for (const serving of [false,true]) for (const libero of [false,true]) {
+    const f = model.formation(r,serving,libero);
+    for (const p of f.players) for (const phase of [0,1,2]) {
+      const markup = paths(f,{phase, serving, track:p.role, showZones:true});
+      const expected = phase === 2 ? [] : Array.from(model.neighbours(p.zone,serving), ([side,z]) => [side,f.by(z).role]);
+      const pairs = Array.from(markup.matchAll(/data-side="(\w+)" data-role="(\w+)"/g), m => m.slice(1));
+      assert.deepEqual(pairs,expected,"Guide pairs at R" + r + " for " + p.label);
+      assert.doesNotMatch(markup,/NaN|undefined|is-invalid/);
+    }
+  }
+  const f = model.formation(3,false,true);
+  f.by(5).steps[1] = [5,3];
+  assert.match(paths(f,{phase:1, serving:false, track:"S"}), /data-role="OH1" class="is-invalid"/);
+}
+checkGuidePaths();
+
 // The existing Position Coaching screens must use this same R1. L replaces
 // MB2 and DS substitutes for OH2 only in their respective example diagrams.
 assert.equal(RR.positions.LIST.length, 6);
@@ -661,4 +738,4 @@ function checkRoster() {
   assert.deepEqual(removed, [c]);
 }
 checkRoster();
-console.log("5–1 rotations passed for 24 examples, 24 saved setups, session and draft recovery, roster assignments, practice moves, 144 bilingual lesson steps, six position guides and six drill diagrams.");
+console.log("5–1 rotations passed for all 24 situations, R1–R6 saves, overlap guides, session and draft recovery, roster assignments, practice moves, 144 bilingual lesson steps, six position guides and six drill diagrams.");

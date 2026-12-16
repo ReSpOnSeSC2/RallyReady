@@ -24,7 +24,10 @@ jobs:
       - name: Ideas feed data integrity
         run: node scripts/verify-feed.js
       - name: 5–1 rotations, movement and bilingual coaching
-        run: node scripts/verify-rotations.js
+        run: |
+          node scripts/verify-rotations.js
+          node scripts/verify-rotation-lineups.js
+          node scripts/verify-rotations-link.js
       - name: Drill animation data integrity
         run: node scripts/verify-drill-animation.js
       - name: Human drill motion assets

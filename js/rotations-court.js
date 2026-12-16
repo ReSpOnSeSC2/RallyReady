@@ -84,6 +84,17 @@ RR.rotationsCourt = function (guide, inspect) {
         (i ? "#c1410b" : "#1b3348") + '"/></marker>').join("") + '</defs>' + lines + '</svg>';
   }
 
+  // Dragging moves only the selected dot. Repaint its limits without
+  // rebuilding the other players, restarting animations or moving focus.
+  function drawGuides(f, state) {
+    if (!state.guides || state.phase === 2) {
+      marks.innerHTML = arrows(f, state);
+      return;
+    }
+    const lines = RR.rotationsCourt.guidePaths(f, state);
+    marks.innerHTML = lines ? '<svg class="rt-guides" viewBox="0 0 9 9">' + lines + '</svg>' : "";
+  }
+
   let previous, phaseCaption;
   function update(f, state) {
     const { r, phase, serving, paths, track } = state;
@@ -93,14 +104,14 @@ RR.rotationsCourt = function (guide, inspect) {
     el.classList.toggle("show-zones", !!state.showZones);
     el.dataset.serverSide = f.by(1).steps[1][0] < 4.5 ? "left" : "right";
     el.classList.toggle("is-custom", !!f.custom);
-    marks.innerHTML = arrows(f, state);
+    drawGuides(f, state);
     f.players.forEach(p => {
       const button = pieces[p.role];
       const badge = button.lastChild;
       const active = p.role === track;
       // A libero inherits the rotation slot, but always keeps her own color.
       button.dataset.position = p.label.replace(/\d+$/, "");
-      button.classList.toggle("is-tracked", active && !!phase);
+      button.classList.toggle("is-tracked", active && (!!phase || !!state.guides));
       button.classList.toggle("is-passer", phase === 1 && p.passes);
       button.classList.toggle("is-libero", p.label === "L");
       const person = guide.players?.[p.label];
@@ -141,7 +152,8 @@ RR.rotationsCourt = function (guide, inspect) {
     });
     previous = { r, phase, serving, xy: Object.fromEntries(f.players.map(p => [p.role, p.steps[phase]])),
       labels: Object.fromEntries(f.players.map(p => [p.role, p.label])) };
-    phaseCaption = phase === 0 && paths ? t("Rotate clockwise when you win the serve", "Rotește la câștigarea serviciului") :
+    phaseCaption = state.guides && phase !== 2 ? t("Tap a dot to see who she can’t cross", "Atinge un punct pentru a vedea limitele") :
+      phase === 0 && paths ? t("Rotate clockwise when you win the serve", "Rotește la câștigarea serviciului") :
       phase === 1 && !serving ? t("Double rings mark the passers", "Cercurile duble indică preluarea") :
       phase === 1 && serving ? t("Server · ", "Servește · ") + (guide.players?.[f.server]?.short || f.server) :
       phase === 2 && state.showZones ? t("F = Front row   ·   B = Back row", "I = Linia întâi   ·   II = Linia a doua") :
@@ -164,5 +176,62 @@ RR.rotationsCourt = function (guide, inspect) {
       Object.assign(pieces[p.role].style, coords(pos));
     }
   }
-  return { el, update, court, pieces, coords, seek };
+  return { el, update, court, pieces, coords, seek, drawGuides };
+};
+
+// The T belongs to the neighbour. Its bar follows the sideline for
+// left/right checks and the net for front/back, even in a staggered stack.
+RR.rotationsCourt.guidePaths = function (f, state) {
+  "use strict";
+  const {track, serving, phase} = state;
+  const player = f.players.find(p => p.role === track);
+  if (!player || phase === 2) return "";
+  function clearance(x, y, x0, y0, x1, y1) {
+    const dx = x1-x0, dy = y1-y0;
+    const t = ((x-x0)*dx + (y-y0)*dy) / (dx*dx + dy*dy || 1);
+    const along = Math.max(0, Math.min(1, t));
+    return Math.hypot(x-x0-along*dx, y-y0-along*dy);
+  }
+  return RR.rotations.neighbours(player.zone, serving).map(([side, zone]) => {
+    const neighbour = f.by(zone);
+    const axis = side === "left" || side === "right" ? 0 : 1;
+    const direction = side === "left" || side === "ahead" ? 1 : -1;
+    // Work along the checked axis, then transpose for front/back pairs.
+    const point = (a, b) => (axis ? [b,a] : [a,b]).join(" ");
+    const from = player.steps[phase], to = neighbour.steps[phase];
+    const a = from[axis], b = from[1-axis], u = to[axis], v = to[1-axis];
+    const ok = (u-a) * direction > 0;
+    // Prefer the near face of the dot. A close or staggered pair may
+    // have more room beside it. Keep the cap clear of the other players.
+    const faces = [[u-direction, v], [u, v-1.3], [u, v+1.3]];
+    let best = Infinity, end, cross, turn;
+    for (const [x,y] of faces) for (const bend of [0, -1.4, 1.4]) {
+      const knee = x - direction * .4;
+      const mid = (knee+a)/2 + bend, half = (b+y)/2;
+      let cost = Math.hypot(x-a, y-b) + Math.abs(bend);
+      if (x < .1 || x > 8.9 || y < .35 || y > 8.65 || mid < .2 || mid > 8.8) cost += 10;
+      if (ok && (x-a) * direction <= 0) cost += 5;
+      for (const p of f.players) {
+        if (p === neighbour) continue;
+        const pos = p.steps[phase];
+        const distance = (i,j) => Math.hypot(pos[axis]-i, pos[1-axis]-j);
+        if (distance(x,y) < 1.15 || distance(knee,y) < .95) cost += 7;
+        // Avoid both the player and the zone number above her right shoulder.
+        if (p === player) continue;
+        const near = (i,j) => Math.min(clearance(i,j,a,b,mid,half), clearance(i,j,mid,half,knee,y));
+        if (near(pos[axis], pos[1-axis]) < .92) cost += 6;
+        if (state.showZones && near(pos[axis]+(axis ? -.55 : .55), pos[1-axis]+(axis ? .55 : -.55)) < .4) cost += 3;
+      }
+      if (cost < best) {
+        best = cost;
+        end = x;
+        cross = y;
+        turn = bend ? "L" + point(mid,half) : "";
+      }
+    }
+    const d = "M" + point(a,b) + turn + "L" + point(end-direction*.4, cross) + "L" + point(end, cross) +
+      "M" + point(end, cross-.26) + "L" + point(end, cross+.26);
+    return '<path data-side="' + side + '" data-role="' + neighbour.role + '"' +
+      (ok ? "" : ' class="is-invalid"') + ' d="' + d + '"/>';
+  }).join("");
 };

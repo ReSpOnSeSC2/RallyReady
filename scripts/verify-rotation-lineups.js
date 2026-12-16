@@ -38,13 +38,17 @@ const home = {
   id:state.genId("lineup"), name:"Opening set",
   start:{r:6, serving:true, libero:true},
   slots:{"6sl":{MB1:[1.7,2.15], OH1:[3.7,1.15], S:[7.4,1.15], OPP:[5.25,5.05], OH2:[7.2,6.85], MB2:[7,10.5]}},
+  preferred:{1:"1rl", 2:"2sn", 3:"3rn", 4:"4rl", 5:"5rn", 6:"6sl"},
+  guides:{3:"OH2", 5:"MB2"},
   assignment:{show:true, manual:true, picks:{S:"player-1", OH1:"player-2", L:"player-3"}}
 };
 assert.ok(state.saveRotationLineup(home));
 const expected = [{...plain(home), teamId:first}, {...plain(guest), teamId:null}];
 home.slots["6sl"].MB2[0] = 0;
+home.guides[5] = "OH1";
+state.getRotationLineups()[0].preferred[6] = "6rn";
 state.getRotationLineups()[0].assignment.picks.S = "changed";
-assert.deepEqual(plain(state.getRotationLineups()), expected, "Save and read clone player assignments and court positions");
+assert.deepEqual(plain(state.getRotationLineups()), expected, "Save and read clone assignments, court positions and rotation settings");
 
 const next = reopen();
 assert.deepEqual(plain(next.getRotationLineups()), expected, "Both lineups survive a restart");
@@ -83,6 +87,8 @@ assert.deepEqual(plain(reopen().getState().rotationLineups), [other, expected[1]
 const invalid = [
   {name:" "}, {name:"x".repeat(49)}, {start:{...guest.start, r:7}}, {start:{...guest.start, serving:"yes"}},
   {slots:{"5rx":guest.slots["5rl"]}}, {slots:{"5rl":{...guest.slots["5rl"], OPP:[5.9,null]}}},
+  {preferred:{4:"5rl"}}, {preferred:{0:"0rn"}}, {preferred:{2:"2nx"}}, {preferred:{4:["4rn"]}},
+  {preferred:null}, {preferred:[]}, {guides:{7:"S"}}, {guides:{1:"L"}}, {guides:{3:true}}, {guides:[]},
   {assignment:home.assignment}, {assignment:{...home.assignment, picks:{S:"a", OPP:"a"}}, labels:undefined},
   {labels:{wrong:"A"}}, {labels:{L:"A".repeat(13)}}, {labels:[1]}
 ].map((patch,i) => ({...guest, id:"bad" + i, teamId:null, ...patch}));

@@ -12,6 +12,7 @@ RR.rotationsUI = (function () {
     print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3"/><path d="M6 14h12v7H6zM17 11.5h1"/>',
     move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
     grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v16m6-16v16"/>',
+    lines: '<circle cx="5" cy="12" r="3"/><path d="M8 12h12m0-6v12"/>',
     undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>',
     ok: '<path d="m4 12 5 5L20 6"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/>',
@@ -46,17 +47,28 @@ RR.rotationsUI = (function () {
     const ro = isRO();
     const guide = RR.rotationsGuide(ro);
     const library = RR.rotationsLineups(guide, {icon, btn, txt, openDialog, goTo, edit:editNames, close:() => dialog.close()});
-    const {setups, roster, state, shared} = library;
+    const {setups, roster, state, shared, guides} = library;
+    const {situation} = RR.rotationsSetups;
+    state.track = guides[state.r] || state.track;
     let entries = setups.list();
     let pendingEdit;
     guide.players = roster.names;
     const { t, name, zone, row } = guide;
     const root = h("div", { class: "rt", "data-no-i18n": "" });
     host.append(root);
-    let sheet;
+    let sheet, lastPrintKey;
     const dialog = h("dialog", { class: "rt-dialog", "aria-labelledby": "rt-dialog-title", "data-no-i18n": "" });
     const title = h("h1", { tabindex: "-1", text: t("5–1 Rotations", "Rotații 5–1") });
-    const court = RR.rotationsCourt(guide, showPlayer);
+    const court = RR.rotationsCourt(guide, role => {
+      if (!state.guides || state.phase === 2) { showPlayer(role); return; }
+      setGuide(state.r, role);
+      change({track:role, phase:state.phase});
+    });
+    function setGuide(r, role) {
+      if (!library.setGuide(r, role)) library.notice.textContent = t(
+        "Lines changed for now. Couldn’t save the setting on this device.",
+        "Liniile s-au schimbat temporar. Nu am putut salva opțiunea pe dispozitiv.");
+    }
     const intro = h("div", { class: "rt-intro" }, [
       h("div", {}, [title, library.bar]),
       h("div", { class: "rt-tools" }, [
@@ -99,8 +111,12 @@ RR.rotationsUI = (function () {
     const scenario = [t("Receiving", "Preluare"), t("Serving", "Serviciu")].map((s, i) =>
       btn("rt-mode", s, () => change({ serving: !!i, phase: 1, track: i ? formation.by(1).role : "S" })));
     const toggle = (key, label) => {
-      const b = btn("rt-toggle", [txt("span", label), h("i", { "aria-hidden": "true" })], () =>
-        change({[key]: !state[key]}));
+      const b = btn("rt-toggle", [txt("span", label), h("i", { "aria-hidden": "true" })], () => {
+        if (key === "paths" && state.guides && state.phase !== 2) {
+          setGuide(state.r);
+          change({paths:true});
+        } else change({[key]: !state[key]});
+      });
       b.setAttribute("role", "switch");
       return b;
     };
@@ -123,10 +139,19 @@ RR.rotationsUI = (function () {
     }
     const check = btn("rt-check", [icon("quiz", 17), t("Check order", "Verifică")], showChecks);
     const zones = btn("rt-zones", [icon("grid", 16), h("span")], () => change({showZones: !state.showZones}));
+    const lines = btn("rt-lines", [icon("lines", 18), t("Lines", "Limite")], () => {
+      const track = state.serving && state.track === formation.by(1).role ? formation.by(3).role : state.track;
+      const enable = !state.guides || state.phase === 2;
+      setGuide(state.r, enable ? track : undefined);
+      change({track:enable ? track : state.track, phase:state.phase === 2 ? 1 : state.phase});
+    });
+    const instruction = h("div", {class:"rt-limit", hidden:true}, [
+      h("span", {role:"status"}), btn("rt-details", t("Details", "Detalii"), () => showPlayer(state.track))
+    ]);
     function editPositions() {
       if (shared) { library.saveAs(); return; }
       RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide,
-        {ro, icon, btn, txt, applySetup, setups, onEdit(selection) {
+        {ro, icon, btn, txt, applySetup, setups, guides, setGuide, share:library.share, onEdit(selection) {
           pendingEdit = selection;
           setups.remember({...state, ...selection, phase:1});
         }});
@@ -141,7 +166,8 @@ RR.rotationsUI = (function () {
         playSteps();
       }, t("Replay from the lineup", "Reia de la așezarea inițială"))
     ]);
-    const breakdown = RR.rotationsBreakdown(guide, state, {btn, txt, icon, showPlayer, showChecks, change, toCourt});
+    const selectedCourt = r => situation(library.boardSet().preferred[r]);
+    const breakdown = RR.rotationsBreakdown(guide, state, {btn, txt, icon, showPlayer, showChecks, change, toCourt, selectedCourt});
     const names = btn("rt-names", [icon("people",18), t("Names", "Nume")], library.names);
     function editNames() {
       roster.edit(openDialog(t("Player names", "Numele jucătorilor")), () => {
@@ -154,9 +180,9 @@ RR.rotationsUI = (function () {
       breakdown.focus();
     });
     const board = h("section", { class: "rt-board rt-box", "aria-label": t("Interactive court", "Teren interactiv") }, [
-      h("div", { class: "rt-steps" }, [phases, play]), compare, timeline, court.el, controls,
+      h("div", { class: "rt-steps" }, [phases, play]), compare, timeline, court.el, instruction, controls,
       h("div", { class:"rt-links" }, [jump, names]),
-      h("div", { class:"rt-actions" }, [move, zones, check])
+      h("div", { class:"rt-actions" }, [move, lines, zones, check])
     ]);
     const layout = h("div", { class: "rt-layout" }, [
       h("div", { class: "rt-left" }, [board, hint]), summary
@@ -241,6 +267,7 @@ RR.rotationsUI = (function () {
       paintPlay();
     }
     function goTo(selection, draft) {
+      lastPrintKey = null;
       change({...modelSelection(selection), phase:1, example:false});
       if (draft) editPositions();
       else {
@@ -253,12 +280,13 @@ RR.rotationsUI = (function () {
     }
     function change(patch, returnPhase) {
       stop();
-      if ("libero" in patch && !("phase" in patch) && setups.load(state.r, state.serving, patch.libero).custom) patch.phase = 1;
+      if ("libero" in patch && !("phase" in patch) && setups.court(state.r, state.serving, patch.libero).custom) patch.phase = 1;
       const timing = !timeline.hidden;
       const keepFrame = timing && !("phase" in patch);
       timeline.hidden = !keepFrame;
       if (["r", "serving", "libero"].some(key => key in patch && patch[key] !== state[key])) state.example = false;
       Object.assign(state, patch);
+      if (guides[state.r]) state.track = guides[state.r];
       // A comparison and the animation's moving playhead are temporary.
       if (!shared) setups.remember({...state, phase:returnPhase ?? state.phase});
       // Leave a scrubbed frame directly. Never replay a whole leg from a
@@ -271,6 +299,7 @@ RR.rotationsUI = (function () {
       // before the contact frame so every edited player's arrival is visible.
       pendingEdit = null;
       entries = setups.list();
+      lastPrintKey = null;
       if (replay) dialog.close();
       change({...selection, example:false, phase:replay ? 0 : 1, paths:true}, 1);
       if (replay) {
@@ -280,10 +309,9 @@ RR.rotationsUI = (function () {
       }
     }
     function rotate(r, direct = false) {
-      // A direct tap on a saved rotation should show the actual saved spots.
-      // Stepping through the lesson still starts each rotation at Lineup.
-      const custom = direct && setups.load(r, state.serving, state.libero).custom;
-      change({...modelSelection({...state, r}), phase:custom ? 1 : 0, example:false});
+      const choice = selectedCourt(r);
+      const contact = direct && (shared || setups.hasSet() || setups.load(r, choice.serving, choice.libero).custom);
+      change({...modelSelection(choice), phase:contact ? 1 : 0, example:false});
     }
     function step(n) {
       if (!timeline.hidden && !Number.isInteger(frame)) change({phase:n > 0 ? Math.ceil(frame) : Math.floor(frame)});
@@ -294,12 +322,17 @@ RR.rotationsUI = (function () {
     }
     function update(snap) {
       const { r, phase, serving, track } = state;
-      const saved = setups.load(r, serving, state.libero);
+      state.guides = !!guides[r];
+      const showing = state.guides && phase !== 2;
+      const saved = setups.court(r, serving, state.libero);
       const f = formation = saved.custom && state.example ? model.formation(r, serving, state.libero) : saved;
-      if (!sheet || sheet.dataset.libero !== String(state.libero)) {
+      const printKey = JSON.stringify([serving, state.libero, guide.players, guides]);
+      if (lastPrintKey !== printKey) {
         sheet?.remove();
-        sheet = RR.rotationsPrint.build(ro, state.libero);
-        sheet.dataset.libero = String(state.libero);
+        const configured = shared || setups.hasSet() || entries.some(s => s.positions) || Object.keys(guides).length;
+        const boards = configured ? setups.boards(library.boardSet()) : null;
+        sheet = RR.rotationsPrint.build(ro, state.libero, boards, guide.players);
+        lastPrintKey = printKey;
         document.body.appendChild(sheet);
       }
       const data = guide.lesson(f, r, phase, serving);
@@ -315,20 +348,27 @@ RR.rotationsUI = (function () {
         draft ? t("Resume draft", "Reia ciorna") : t("Move players", "Mută jucători");
       tabs.forEach((b, i) => {
         pressed(b, i + 1 === r);
-        const entry = here.find(s => s.r === i + 1);
-        b.classList.toggle("has-setup", !!entry?.positions);
-        b.setAttribute("aria-label", b.title + (entry?.positions ? t(" · Custom positions"," · Poziții personalizate") : ""));
+        const custom = entries.some(s => s.r === i + 1 && s.positions);
+        b.classList.toggle("has-setup", custom);
+        b.setAttribute("aria-label", b.title + (custom ? t(" · Custom positions"," · Poziții personalizate") : ""));
       });
       phases.forEach((b, i) => { pressed(b, i === phase); b.lastChild.textContent = steps[i]; });
       scenario.forEach((b, i) => pressed(b, !!i === serving));
-      paths.setAttribute("aria-checked", String(state.paths));
+      paths.setAttribute("aria-checked", String(state.paths && !showing));
       libero.setAttribute("aria-checked", String(state.libero));
+      lines.title = t("Overlap lines · R", "Linii de poziție · R") + r;
+      lines.setAttribute("aria-label", lines.title);
+      pressed(lines, showing);
       zones.lastChild.textContent = phase === 2 ? t("Rows", "Linii") : t("Zones", "Zone");
       zones.title = phase === 2 ? t("Show row eligibility", "Arată liniile") : t("Show starting zones", "Arată zonele inițiale");
       pressed(zones, state.showZones);
       paintPlay();
       court.update(f, {...state, timing:snap || !timeline.hidden});
       const tracked = f.players.find(p => p.role === track);
+      instruction.hidden = !showing || (!timeline.hidden && !Number.isInteger(frame));
+      if (showing) instruction.firstChild.textContent = tracked.label + " · " +
+        (serving && tracked.zone === 1 ? t("The server has no overlap limits.", "Jucătorul la serviciu nu are restricții de poziție.") :
+          guide.relative(tracked, f, serving));
       const l = f.players.find(p => p.label === "L");
       const explanation = phase === 2 ? t("After contact, row status stays the same.", "După lovitură, linia nu se schimbă.") :
         state.showZones ? t("White numbers show starting zones", "Cifrele albe arată zonele inițiale") :
@@ -336,7 +376,7 @@ RR.rotationsUI = (function () {
       hint.replaceChildren(txt("span", explanation));
       // Short adjustment arrows can sit under a foot or marker. Also state
       // the precise changes along both axes, using the same SI coordinates.
-      if (phase && state.paths) {
+      if (phase && state.paths && !showing) {
         const [[x,y],[u,v]] = tracked.steps.slice(1);
         if (Math.hypot(u-x,v-y) < 1.5) {
           const metres = n => Math.abs(n).toFixed(2).replace(".", ro ? "," : ".") + " m ";
@@ -360,7 +400,10 @@ RR.rotationsUI = (function () {
         else if (l) note = t("L replaces ", "L în locul lui ") + l.role + ".";
         hint.append(txt("b", note));
       }
-      if (track !== "S" && phase !== 0) hint.append(btn("rt-reset", t("Follow S", "Urmărește S"), () => change({track:"S"})));
+      if (track !== "S" && phase !== 0) hint.append(btn("rt-reset", t("Follow S", "Urmărește S"), () => {
+        if (state.guides) setGuide(r, "S");
+        change({track:"S"});
+      }));
       breakdown.update(f);
       photo.dataset.photo = data.image;
       photo.replaceChildren(h("div", { class: "rt-photo-titles" }, [
@@ -405,6 +448,7 @@ RR.rotationsUI = (function () {
       }});
     }
     function toCourt(role) {
+      if (role && state.guides) setGuide(state.r, role);
       change(role ? {track:role, phase:1, paths:true} : {phase:1});
       phases[1].focus({preventScroll:true});
       board.scrollIntoView({block:"start"});

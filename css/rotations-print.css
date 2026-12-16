@@ -75,6 +75,20 @@
   }
   .rp-order p { font-size: 10pt; }
   .rp-order p + p { border-top: .6pt dotted #98a1aa; margin-top: .6mm; padding-top: .6mm; }
+  .rp-contacts .rp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5mm; }
+  .rp-contacts .rp-order { break-inside: avoid; }
+  .rp-diagram svg { width: 100%; height: auto; }
+  .rp-diagram .rt-guides { filter: none; stroke: #913600; }
+  .rp-names {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    font: 600 9pt/1.15 var(--font-stack);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .rp-names strong { display: block; margin: 0; font-weight: 900; }
+  .rp-contacts .rp-rules { font-size: 9pt; }
   .rp-rules {
     display: grid;
     grid-template-columns: 1fr 1fr;

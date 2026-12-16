@@ -139,6 +139,11 @@ RR.state = (function () {
         return (roles.includes(role) || role === "L") && text(values[role], max);
       });
     }
+    function validChoices(values, valid) {
+      return values === undefined || (isRecord(values) && Object.keys(values).every(function (r) {
+        return /^[1-6]$/.test(r) && valid(values[r], r);
+      }));
+    }
     if (!isRecord(item) || !text(item.id) || !(item.teamId === null || text(item.teamId)) ||
         !text(item.name, 48) || !isRecord(item.start) || !Number.isInteger(item.start.r) ||
         item.start.r < 1 || item.start.r > 6 || typeof item.start.serving !== "boolean" ||
@@ -149,6 +154,10 @@ RR.state = (function () {
     if (new Set(ids).size !== ids.length || (item.teamId === null && ids.length)) return false;
     // A shared copy carries short dot labels, never another team's player IDs.
     if (item.labels !== undefined && (ids.length || !validRoles(item.labels, 12))) return false;
+    if (!validChoices(item.preferred, function (key, r) {
+      return typeof key === "string" && key[0] === r && /^[1-6][sr][ln]$/.test(key);
+    })) return false;
+    if (!validChoices(item.guides, function (role) { return roles.includes(role); })) return false;
     return Object.keys(item.slots).every(function (slot) {
       var points = item.slots[slot];
       return /^[1-6][sr][ln]$/.test(slot) && isRecord(points) &&
