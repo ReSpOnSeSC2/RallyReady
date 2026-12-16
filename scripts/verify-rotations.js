@@ -9,7 +9,13 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const context = vm.createContext({});
 context.window = context;
-for (const file of ["i18n", "i18n-ui", "i18n-positions", "rotations", "rotations-practice", "positions-data",
+const stored = new Map();
+context.localStorage = {
+  getItem: key => stored.get(key) ?? null,
+  setItem: (key, value) => stored.set(key, String(value)),
+  removeItem: key => stored.delete(key)
+};
+for (const file of ["i18n", "i18n-ui", "i18n-positions", "rotations", "rotations-practice", "rotations-setups", "positions-data",
   "positions", "diagram-images", "rotations-reasons", "rotations-guide", "extras-build", "extras-data-5"]) {
   const filename = path.join(root, "js", file + ".js");
   vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
@@ -33,6 +39,20 @@ const rotations = [
 const setterZones = [1, 6, 5, 4, 3, 2];
 assert.deepEqual(Array.from(model.zones), zones);
 assert.deepEqual(Array.from(model.order), rotations.map(row => row[5]));
+
+// L serves in MB2's slot only. MB1 still serves in R3, even though L
+// replaces MB1 for reception. The six original lineup roles never change.
+function checkServiceOrder(f, r, serving, libero, label) {
+  const servers = ["S", "OH1", "MB1", "OPP", "OH2", libero ? "L" : "MB2"];
+  const liberoZone = libero && !(serving && r === 3) ? [6, 5, 1, 6, 5, 1][r - 1] : null;
+  const lineup = rotations[r - 1];
+  assert.equal(f.server, servers[r - 1], label + " server");
+  assert.equal(f.nextServer, servers[r % 6], label + " next server");
+  assert.deepEqual(Array.from(f.players, p => p.role), lineup, label + " original lineup slots");
+  assert.deepEqual(labels(f.players), lineup.map((id, i) => zones[i] === liberoZone ? "L" : id),
+    label + " on-court labels");
+  if (serving) assert.equal(f.by(1).label, f.server, label + " server in zone 1");
+}
 
 // USAV indoor 7.4. The server is excluded from comparisons. Nobody checks a
 // diagonal. The guide must refer to the actual player at each neighbouring spot.
@@ -127,23 +147,69 @@ function checkBreakdown(f, r, serving, label) {
   }
 }
 
-// Sweep both axes separately at every 5 cm tick. Every order or boundary
-// comparison involves just one axis, so these also test every rectangle edge.
+// With the other five fixed in legal order, each foot comparison involves
+// just one axis. Sweep both at every 5 cm tick. Derive eligibility from the
+// independent zone fixtures above and a stance 80 cm wide by 26 cm deep.
 function checkPlacement(f, p, serving, label) {
   const {left, right, top, bottom} = RR.rotationsPractice.placement(f, p, serving);
   const [x, y] = p.steps[1];
   assert.ok(x >= left && x <= right && y >= top && y <= bottom, label + " sample outside shaded area");
+  const server = serving && p.zone === 1;
+  const pairs = checks[p.zone].filter(([, z]) => !server && !(serving && z === 1))
+    .map(([side, z]) => [side, ...f.by(z).steps[1]]);
   const original = p.steps[1];
   function compare(u, v) {
+    const inside = u >= .4 && u <= 8.6 && (server ? v > 9.13 && v <= 10.5 : v >= .13 && v <= 8.87);
+    const eligible = inside && pairs.every(([side, a, b]) => {
+      if (side === "left") return u < a;
+      if (side === "right") return u > a;
+      if (side === "ahead") return v < b;
+      return v > b;
+    });
+    const at = label + " at " + u + ", " + v;
+    assert.equal(u >= left && u <= right && v >= top && v <= bottom, eligible, "Green area " + at);
     p.steps[1] = [u, v];
-    const answer = RR.rotationsPractice.validate(f, serving, false);
-    assert.equal(answer.ok, u >= left && u <= right && v >= top && v <= bottom,
-      label + " practice shading at " + u + ", " + v);
+    assert.equal(RR.rotationsPractice.validate(f, serving, false).ok, eligible, "Verdict " + at);
   }
   for (let i = 0; i <= 180; i++) compare(i / 20, y);
-  for (let i = 0; i <= (serving && p.zone === 1 ? 210 : 180); i++) compare(x, i / 20);
+  for (let i = 0; i <= (server ? 210 : 180); i++) compare(x, i / 20);
+  for (const u of [left, right]) for (const v of [top, bottom]) compare(u, v);
   p.steps[1] = original;
 }
+
+function checkTightPlacements() {
+  const { scale, placement } = RR.rotationsPractice;
+  assert.equal(scale, 20, "5 cm editor grid");
+  const f = model.formation(4, false, true);
+  const spot = (z, x, y) => { f.by(z).steps[1] = [x, y]; };
+  // The packaged R4 middle starts off the editor grid. A strict comparison
+  // rounds to the next eligible tick in each direction, with no extra gap.
+  spot(3, 1.95, 3.27);
+  assert.equal(placement(f, f.by(6), false).top, 3.30);
+  checkPlacement(f, f.by(6), false, "Behind 3.27 m");
+  spot(6, 6.95, 3.27);
+  spot(3, 1.95, 3.25);
+  assert.equal(placement(f, f.by(3), false).bottom, 3.25);
+  checkPlacement(f, f.by(3), false, "Ahead of 3.27 m");
+
+  // Only one legal centre, with both axes constrained. Crowding is a
+  // spacing warning and must not remove that point from the green area.
+  spot(4, 4.45, 1.25);
+  spot(3, 4.5, .15);
+  spot(2, 4.55, 4.5);
+  spot(5, 2, 6);
+  spot(6, 4.5, .2);
+  assert.deepEqual({ ...placement(f, f.by(3), false) }, {left:4.5, right:4.5, top:.15, bottom:.15});
+  checkPlacement(f, f.by(3), false, "Single eligible tick");
+  spot(2, 4.5, 4.5);
+  const blocked = placement(f, f.by(3), false);
+  assert.ok(blocked.left > blocked.right, "No tick between adjacent front players");
+
+  const serve = model.formation(4, true, true);
+  assert.deepEqual({ ...placement(serve, serve.by(1), true) }, {left:.4, right:8.6, top:9.15, bottom:10.5},
+    "Server can use the full service strip drawn by the editor");
+}
+checkTightPlacements();
 
 function checkLesson(f, r, phase, serving, label) {
   const a = en.lesson(f, r, phase, serving);
@@ -162,7 +228,14 @@ function checkLesson(f, r, phase, serving, label) {
     assert.match(a.heading, new RegExp(f.setter.zone + "$"), label + " setter zone");
     assert.match(b.heading, new RegExp(f.setter.zone + "$"), label + " Romanian setter zone");
     assert.deepEqual(facts, [labels(f.hitters), [f.server]], label + " hitters and server");
-    assert.deepEqual(codes(a.cue), [f.nextServer], label + " next server after side-out");
+    if (r === 5 && f.nextServer === "L") {
+      for (const cue of [a.cue, b.cue]) {
+        assert.ok(codes(cue).includes("MB2") && codes(cue).includes("L"), label + " R5 handoff to L in MB2's slot");
+        assert.doesNotMatch(cue, /\bL (moves from zone 2|trece din zona 2)/, label + " L starts in zone 5");
+      }
+    } else {
+      assert.deepEqual(codes(a.cue), [f.nextServer], label + " next server after side-out");
+    }
   } else if (phase === 1 && serving) {
     assert.deepEqual(codes(a.heading), [f.server], label + " serving player");
     assert.deepEqual(facts, [labels(f.players.slice(0, 3)), labels(f.players.slice(3, 5))], label + " five on court");
@@ -218,13 +291,12 @@ function checkAssignments(f, r, serving, libero, label) {
   const MB = [1,1,2,2,2,1][r-1];
   const front = ["OH"+OH, "MB"+MB, pins];
   const back = ["MB"+(3-MB), "OH"+(3-OH), r < 4 ? "S" : "OPP"];
-  const playing = role => libero && role === back[0] && !(serving && role === f.server) ? "L" : role;
+  const playing = role => libero && role === back[0] && !(serving && r === 3) ? "L" : role;
   const lanes = frontRow => labels(f.players.filter(p => p.front === frontRow).sort(leftToRight(2)));
   assert.deepEqual(lanes(true), !serving && r === 1 ? front.reverse() : front, label + " front lanes");
   assert.deepEqual(lanes(false), back.map(playing), label + " back lanes");
   if (serving) {
     const server = f.by(1);
-    assert.equal(server.label, f.server, label + " server remains on court roster");
     assert.equal(Math.floor(server.steps[1][0]/3), [2,1,0,2,1,0][r-1], label + " service lane");
   } else {
     assert.deepEqual(labels(f.passers), passingLanes[r-1].map(playing), label + " receive order");
@@ -262,6 +334,7 @@ for (const [index, court] of rotations.entries()) {
   for (const serving of [false, true]) for (const libero of [false, true]) {
     const label = "R" + r + (serving ? " serving" : " receiving") + (libero ? " with L" : "");
     const f = model.formation(r, serving, libero);
+    checkServiceOrder(f, r, serving, libero, label);
     checkAssignments(f, r, serving, libero, label);
     checkBreakdown(f, r, serving, label);
     checkMotion(f, r, serving, label);
@@ -290,8 +363,6 @@ for (const [index, court] of rotations.entries()) {
     }
     assert.deepEqual(Array.from(f.players, p => p.zone), zones, label + " zone order");
     assert.equal(f.setter, f.by(setterZones[index]), label + " setter location");
-    assert.equal(f.server, order[1], label + " current server");
-    assert.equal(f.nextServer, order[2], label + " next server");
     assert.deepEqual(labels(f.hitters), court.slice(0, 3).filter(id => id !== "S"), label + " front attackers");
     const passers = f.players.filter(p => p.role.startsWith("OH") || (!p.front && p.role.startsWith("MB")));
     assert.deepEqual(labels(f.passers), serving ? [] : labels(passers.sort(leftToRight(1))), label + " passers");
@@ -304,8 +375,6 @@ for (const [index, court] of rotations.entries()) {
       assert.equal(p.role, order[p.zone], tag + " original slot");
       assert.equal(p.front, [4, 3, 2].includes(p.zone), tag + " row eligibility");
       assert.equal(model.front(p.zone), p.front, tag);
-      const replaced = libero && !p.front && p.role.startsWith("MB") && !(serving && p.zone === 1);
-      assert.equal(p.label, replaced ? "L" : p.role, tag + " libero replacement");
       assert.equal(p.passes, f.passers.includes(p), tag + " passing duty");
       checkPlayer(f, p, serving, tag);
       checkPlacement(f, p, serving, tag);
@@ -362,6 +431,86 @@ checkMove(1, [8.61, 10], ["S"], /left/, { serving: true });
 checkMove(4, [3.65, 2]);
 checkMove(4, [3.66, 2], ["OPP", "MB1"], /spacing/i, { spacing: true });
 
+// Store all 24 at once, using a different contact point in each slot. This
+// catches one rotation, situation or libero choice overwriting another.
+function checkSavedSetups() {
+  const { save, load } = RR.rotationsSetups;
+  const contact = f => Array.from(f.players, p => Array.from(p.steps[1]));
+  const slots = [];
+  for (let r = 1; r <= 6; r++) for (const serving of [false, true]) for (const libero of [false, true]) {
+    const args = [r, serving, libero];
+    const draft = load(...args);
+    assert.ok(!draft.custom, "No saved setup yet for " + args);
+    const original = contact(draft);
+    const points = [[(20 + slots.length) / 20, 1.25], [4.5, 2], [7.25, 4.5],
+      [1.75, 5.5], [4.35, 6], serving ? [2, 10] : [7.4, 7]];
+    draft.players.forEach((p, i) => { p.steps[1] = points[i].slice(); });
+    assert.equal(save(...args, draft), true, "Save " + args);
+    draft.by(4).steps[1][0] = 0;
+    slots.push({ args, original, points });
+  }
+  for (const { args, original, points } of slots) {
+    const [r, serving, libero] = args;
+    const label = "Saved setup " + args;
+    const base = model.formation(...args);
+    const f = load(...args);
+    assert.equal(f.custom, true, label);
+    assert.deepEqual(contact(base), original, label + " preserves example");
+    assert.deepEqual(contact(f), points, label + " restores contact");
+    checkServiceOrder(f, r, serving, libero, label);
+    assert.deepEqual(labels(f.passers), labels(base.passers.map(p => f.by(p.zone)).sort(leftToRight(1))),
+      label + " left-to-right passers");
+    checkBreakdown(f, r, serving, label);
+    assert.notEqual(en.breakdown(f, r, serving).insight, en.breakdown(base, r, serving).insight,
+      label + " avoids example-specific positioning instructions");
+    for (const phase of [0, 1, 2]) checkLesson(f, r, phase, serving, label + " phase " + phase);
+    for (const p of f.players) {
+      assert.equal(p.custom, true, label + " custom player");
+      checkPlacement(f, p, serving, label + " zone " + p.zone);
+      for (const phase of [0, 2]) assert.deepEqual(p.steps[phase], base.by(p.zone).steps[phase], label + " endpoints");
+      for (const leg of [0, 1]) for (const progress of [0, 1]) {
+        const [x, y] = model.positionAt(p, r, serving, leg, progress);
+        const [u, v] = p.steps[leg + progress];
+        assert.ok(Math.hypot(x - u, y - v) < 1e-8, label + " playback " + p.label);
+      }
+    }
+    f.by(4).steps[1][0] = 0;
+    assert.deepEqual(contact(load(...args)), points, label + " fresh read");
+  }
+  const args = [4, false, true];
+  const saved = load(...args);
+  assert.deepEqual(labels(saved.passers), ["OH1", "L", "OH2"], "R4 custom lanes replace the left stack");
+  const points = contact(saved);
+  for (const xy of [[4.5, 1.25], [0, 1.25], [NaN, 1.25]]) {
+    saved.by(4).steps[1] = xy;
+    assert.equal(save(...args, saved), false, "Reject overlap, out-of-bounds feet or malformed position");
+    assert.deepEqual(contact(load(...args)), points, "Invalid edit preserves saved positions");
+  }
+  const storage = context.localStorage;
+  const deny = () => { throw new Error("Storage unavailable"); };
+  context.localStorage = { ...storage, setItem: deny, removeItem: deny };
+  saved.by(4).steps[1] = [1, 1];
+  assert.equal(save(...args, saved), false, "Report write failure");
+  assert.equal(save(...args, model.formation(...args)), false, "Report reset failure");
+  context.localStorage = storage;
+  assert.deepEqual(contact(load(...args)), points, "Failed writes preserve saved positions");
+  const example = model.formation(...args);
+  assert.equal(save(...args, example), true, "Restore the example");
+  assert.ok(!load(...args).custom);
+  assert.deepEqual(contact(load(...args)), contact(example));
+  for (const slot of slots) {
+    if (String(slot.args) !== String(args)) assert.deepEqual(contact(load(...slot.args)), slot.points, "Reset only one slot");
+  }
+  for (const getItem of [deny, () => "{invalid", () => "[[1,2]]"]) {
+    context.localStorage = { ...storage, getItem };
+    const fallback = load(...slots[0].args);
+    assert.ok(!fallback.custom, "Ignore unreadable or malformed storage");
+    assert.deepEqual(contact(fallback), slots[0].original);
+  }
+  context.localStorage = storage;
+}
+checkSavedSetups();
+
 // The existing Position Coaching screens must use this same R1. L replaces
 // MB2 and DS substitutes for OH2 only in their respective example diagrams.
 assert.equal(RR.positions.LIST.length, 6);
@@ -390,4 +539,49 @@ for (const name of RR.positions.LIST) {
   translated(guide.rotation, RR.i18n.t(guide.rotation), name + " rotation guide");
 }
 
-console.log("5–1 rotations passed for 24 formations, practice moves, 72 bilingual lesson steps, six position guides and six drill diagrams.");
+// Use the actual roster CRUD layer. Player IDs must survive a rename and
+// the two numbered slots must share their coaching guide, not their player.
+function checkRoster() {
+  let team = { id:"team-a", roster:[], lineup:{} };
+  let sequence = 0;
+  const removed = [];
+  RR.ui = {};
+  RR.state = {
+    getState: () => ({team}), update: patch => { team = patch.team; },
+    genId: () => "player-" + (++sequence), isSaveFailing: () => false
+  };
+  RR.photos = {remove: id => removed.push(id)};
+  for (const file of ["roster", "rotations-roster"]) {
+    const filename = path.join(root, "js", file + ".js");
+    vm.runInContext(fs.readFileSync(filename, "utf8"), context, {filename});
+  }
+  const names = () => RR.rotationsRoster(en).names;
+  const add = (name, position) => RR.roster.addPlayer({name, position});
+  const a = add("Mia Park", "Outside hitter");
+  const b = add("Mia Long", "OH1");
+  const c = add("Alexandra Hall", "MB2");
+  add("May Lin", "MB1");
+  add("Anna Love", "Libero");
+  assert.equal(RR.roster.getPlayer(c).position, "Middle blocker");
+  assert.equal(RR.roster.getPlayer(c).rotationSlot, "MB2");
+  assert.equal(RR.roster.getPlayer(b).position, "Outside hitter");
+  assert.equal(names().OH2.full, "Mia Park");
+  assert.equal(names().OH1.full, "Mia Long");
+  assert.notEqual(names().OH1.short, names().OH2.short);
+  assert.equal(names().MB1.full, "May Lin");
+  assert.equal(names().MB2.full, "Alexandra Hall");
+  assert.equal(names().L.full, "Anna Love");
+  team.lineup = {2:b, 5:a, 6:c};
+  RR.roster.updatePlayer(c, {notes:[{text:"Quick set"}]});
+  RR.roster.updatePlayer(c, {name:"Alex Hall"});
+  assert.equal(RR.roster.getPlayer(c).notes[0].text, "Quick set");
+  assert.equal(names().MB2.full, "Alex Hall");
+  assert.equal(RR.roster.removePlayer(c), true);
+  assert.equal(team.lineup[6], undefined);
+  assert.equal(team.lineup[2], b);
+  assert.equal(names().MB2, undefined);
+  assert.equal(RR.roster.removePlayer(c), false);
+  assert.deepEqual(removed, [c]);
+}
+checkRoster();
+console.log("5–1 rotations passed for 24 examples, 24 saved setups, roster assignments, practice moves, 144 bilingual lesson steps, six position guides and six drill diagrams.");

@@ -2,7 +2,7 @@
 // Install one coherent release of the app before claiming any page. Keep its
 // HTML and scripts together until the next worker activates and reloads the page.
 // On release, advance this version, the HTML marker, and the URLs of changed shell files.
-const CACHE_VERSION = "rallyready-v97";
+const CACHE_VERSION = "rallyready-v98";
 const RELEASE = CACHE_VERSION.split("-v")[1];
 // Large demos are warmed after activation and reused by later shell releases.
 // Change this cache name if bundled media changes at an existing URL.
@@ -12,7 +12,7 @@ const LEGACY_MEDIA_RELEASES = [90, 91];
 // Core app files are installed together. Demonstration assets listed here are
 // cached on demand and warmed separately, so they never delay a shell update.
 const APP_SHELL = [
-  "./index.html?v=97",
+  "./index.html?v=98",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -67,7 +67,7 @@ const APP_SHELL = [
   "./css/drills.css",
   "./css/features.css",
   "./css/roster.css",
-  "./css/players.css",
+  "./css/players.css?v=98",
   "./css/positions.css",
   "./css/calendar.css",
   "./css/run.css?v=93",
@@ -81,11 +81,12 @@ const APP_SHELL = [
   "./css/club-practice-court.css?v=94",
   "./css/print.css?v=93",
   "./css/rotations.css?v=97",
-  "./css/rotations-editor.css?v=96",
+  "./css/rotations-editor.css?v=98",
+  "./css/rotations-roster.css?v=98",
   "./css/rotations-print.css?v=95",
   "./js/state.js?v=93",
   "./js/i18n.js?v=93",
-  "./js/i18n-ui.js?v=95",
+  "./js/i18n-ui.js?v=98",
   "./js/i18n-content.js",
   "./js/i18n-content2.js",
   "./js/i18n-positions.js?v=95",
@@ -108,7 +109,7 @@ const APP_SHELL = [
   "./js/tips-tts.js",
   "./js/terms.js",
   "./js/tips-visuals.js",
-  "./js/rotations.js?v=95",
+  "./js/rotations.js?v=98",
   "./js/positions-data.js?v=95",
   "./js/positions.js?v=95",
   "./js/periodization.js",
@@ -145,21 +146,23 @@ const APP_SHELL = [
   "./js/plan-edit.js",
   "./js/run.js?v=93",
   "./js/share.js?v=93",
-  "./js/roster.js",
-  "./js/players-ui.js",
-  "./js/player-profile.js",
+  "./js/roster.js?v=98",
+  "./js/players-ui.js?v=98",
+  "./js/player-profile.js?v=98",
   "./js/positions-ui.js?v=95",
   "./js/lineup.js?v=95",
   "./js/rotations-reasons.js?v=97",
-  "./js/rotations-guide.js?v=97",
-  "./js/rotations-court.js?v=96",
+  "./js/rotations-guide.js?v=98",
+  "./js/rotations-court.js?v=98",
   "./js/rotations-practice.js?v=95",
-  "./js/rotations-editor.js?v=96",
+  "./js/rotations-setups.js?v=98",
+  "./js/rotations-roster.js?v=98",
+  "./js/rotations-editor.js?v=98",
   "./js/rotations-check.js?v=96",
   "./js/rotations-quiz.js?v=96",
-  "./js/rotations-print.js?v=95",
-  "./js/rotations-breakdown.js?v=97",
-  "./js/rotations-ui.js?v=97",
+  "./js/rotations-print.js?v=98",
+  "./js/rotations-breakdown.js?v=98",
+  "./js/rotations-ui.js?v=98",
   "./js/calendar.js",
   "./js/team.js",
   "./js/season.js",

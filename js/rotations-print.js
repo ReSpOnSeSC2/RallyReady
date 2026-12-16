@@ -1,11 +1,11 @@
 // Six rotational orders on a single sheet. The screen and sheet share the same
-// zone assignments. The server lines assume the original six are still playing.
+// zone assignments, including the selected libero serving slot.
 window.RR = window.RR || {};
 
 RR.rotationsPrint = (function () {
   "use strict";
 
-  function build(ro) {
+  function build(ro, libero) {
     var h = RR.ui.h;
     function t(en, romanian) { return ro ? romanian : en; }
 
@@ -19,13 +19,14 @@ RR.rotationsPrint = (function () {
 
     function court(rotation) {
       var lineup = RR.rotations.lineup(rotation);
+      var formation = RR.rotations.formation(rotation, true, libero);
       var zones = RR.rotations.zones;
       var setter = zones.find(function (zone) { return lineup[zone] === "S"; });
       var spots = zones.map(function (zone) {
         return h("div", { class: "rp-spot" }, [
           h("span", { class: lineup[zone] === "S" ? "rp-setter" : null }, [
             h("small", { text: String(zone) }),
-            h("b", { text: lineup[zone] })
+            h("b", { text: formation.by(zone).label })
           ])
         ]);
       });
@@ -36,8 +37,8 @@ RR.rotationsPrint = (function () {
         ]),
         h("div", { class: "rp-net", text: t("Net", "Fileu") }),
         h("div", { class: "rp-court" }, spots),
-        h("p", {}, [t("If we serve", "Dacă servim"), h("b", { text: lineup[1] })]),
-        h("p", {}, [t("Next if we win on receive", "Câștigăm la preluare"), h("b", { text: lineup[2] })])
+        h("p", {}, [t("If we serve", "Dacă servim"), h("b", { text: formation.server })]),
+        h("p", {}, [t("Next if we win on receive", "Câștigăm la preluare"), h("b", { text: formation.nextServer })])
       ]);
     }
 
@@ -78,7 +79,10 @@ RR.rotationsPrint = (function () {
         ))
       ]),
       h("footer", {}, [
-        h("span", {}, [h("b", { text: "L " }), t(
+        h("span", {}, [h("b", { text: "L " }), libero ? t(
+          "Serving lineups shown. L serves for MB2 in R6 and receives for MB1 in R3.",
+          "Așezări la serviciu. L servește pentru MB2 în R6 și preia pentru MB1 în R3."
+        ) : t(
           "Libero can replace a middle in the back row.",
           "Libero poate înlocui un central din linia a doua."
         )]),

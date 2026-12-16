@@ -21,6 +21,7 @@ RR.rotationsUI = (function () {
     pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
     close: '<path d="M6 6l12 12M6 18 18 6"/>',
     tip: '<path d="M9 17c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8zM10 21h4M12 17v-6m-2-2 2 2 2-2"/>',
+    people: '<circle cx="9" cy="7" r="3.5"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a3.5 3.5 0 0 1 0 7m2 3a6 6 0 0 1 4 5v2"/>',
     rotate: '<path d="M21 11a9 9 0 1 0-2 6M21 4v7h-7"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     arrow: '<path d="M7 17 17 7M7 7h10v10"/>'
@@ -44,10 +45,12 @@ RR.rotationsUI = (function () {
   function render(host) {
     const ro = isRO();
     const guide = RR.rotationsGuide(ro);
+    const roster = RR.rotationsRoster(guide);
+    guide.players = roster.names;
     const { t, name, zone, row } = guide;
     const root = h("div", { class: "rt", "data-no-i18n": "" });
     host.append(root);
-    document.body.appendChild(RR.rotationsPrint.build(ro));
+    let sheet;
     const dialog = h("dialog", { class: "rt-dialog", "aria-labelledby": "rt-dialog-title", "data-no-i18n": "" });
     const title = h("h1", { tabindex: "-1", text: t("5–1 Rotations", "Rotații 5–1") });
     const court = RR.rotationsCourt(guide, showPlayer);
@@ -92,7 +95,7 @@ RR.rotationsUI = (function () {
     const prev = btn("rt-button rt-back", icon("prev"), () => step(-1), t("Previous step", "Pasul anterior"));
     const forward = btn("rt-button rt-go", [], () => step(1));
     const scenario = [t("Receiving", "Preluare"), t("Serving", "Serviciu")].map((s, i) =>
-      btn("rt-mode", s, () => change({ serving: !!i, phase: 1, track: i ? formation.server : "S" })));
+      btn("rt-mode", s, () => change({ serving: !!i, phase: 1, track: i ? formation.by(1).role : "S" })));
     const toggle = (key, label) => {
       const b = btn("rt-toggle", [txt("span", label), h("i", { "aria-hidden": "true" })], () =>
         change({[key]: !state[key]}));
@@ -119,15 +122,31 @@ RR.rotationsUI = (function () {
     const check = btn("rt-check", [icon("quiz", 17), t("Check order", "Verifică")], showChecks);
     const zones = btn("rt-zones", [icon("grid", 16), h("span")], () => change({showZones: !state.showZones}));
     const move = btn("rt-move", [icon("move", 17), t("Move players", "Mută jucători")], () => {
-      RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide, {ro, icon, btn, txt});
+      RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide, {ro, icon, btn, txt, applySetup});
     });
+    const views = [t("My setup", "Așezarea mea"), t("Example", "Exemplu")].map((label,i) =>
+      btn("rt-view", label, () => change({example:!!i, phase:1})));
+    const compare = h("div", {class:"rt-compare", hidden:true}, [
+      h("div", {class:"rt-scenarios", role:"group", "aria-label":t("Compare setups", "Compară așezările")}, views),
+      btn("rt-replay", [icon("play",15), t("Replay", "Reia")], () => {
+        change({phase:0});
+        playSteps();
+      }, t("Replay from the lineup", "Reia de la așezarea inițială"))
+    ]);
     const breakdown = RR.rotationsBreakdown(guide, state, {btn, txt, icon, showPlayer, showChecks, change, toCourt});
+    const names = btn("rt-names", [icon("people",18), t("Names", "Nume")], () => {
+      roster.edit(openDialog(t("Player names", "Numele jucătorilor")), () => {
+        dialog.close();
+        change({phase:state.phase});
+      });
+    });
     const jump = btn("rb-jump", [icon("tip"), t("Why these positions?", "De ce stăm aici?"), icon("down",16)], () => {
       stop();
       breakdown.focus();
     });
     const board = h("section", { class: "rt-board rt-box", "aria-label": t("Interactive court", "Teren interactiv") }, [
-      h("div", { class: "rt-steps" }, [phases, play]), timeline, court.el, controls, jump,
+      h("div", { class: "rt-steps" }, [phases, play]), compare, timeline, court.el, controls,
+      h("div", { class:"rt-links" }, [jump, names]),
       h("div", { class:"rt-actions" }, [move, zones, check])
     ]);
     const layout = h("div", { class: "rt-layout" }, [
@@ -209,11 +228,23 @@ RR.rotationsUI = (function () {
       const timing = !timeline.hidden;
       const keepFrame = timing && !("phase" in patch);
       timeline.hidden = !keepFrame;
+      if (["r", "serving", "libero"].some(key => key in patch && patch[key] !== state[key])) state.example = false;
       Object.assign(state, patch);
       // Leave a scrubbed frame directly. Never replay a whole leg from a
       // cached endpoint that the athletes have not reached yet.
       update(timing);
       if (keepFrame) seekFrame(frame, true);
+    }
+    function applySetup(selection, replay) {
+      // Save can stay open for editing another rotation. Save & play starts
+      // before the contact frame so every edited player's arrival is visible.
+      if (replay) dialog.close();
+      change({...selection, example:false, phase:replay ? 0 : 1, paths:true});
+      if (replay) {
+        board.scrollIntoView({block:"start"});
+        play.focus({preventScroll:true});
+        playSteps();
+      }
     }
     function rotate(r) { change({r, phase: 0, track: state.serving ? model.lineup(r)[1] : "S"}); }
     function step(n) {
@@ -225,12 +256,21 @@ RR.rotationsUI = (function () {
     }
     function update(snap) {
       const { r, phase, serving, track } = state;
-      const f = formation = model.formation(r, serving, state.libero);
+      const saved = RR.rotationsSetups.load(r, serving, state.libero);
+      const f = formation = saved.custom && state.example ? model.formation(r, serving, state.libero) : saved;
+      if (!sheet || sheet.dataset.libero !== String(state.libero)) {
+        sheet?.remove();
+        sheet = RR.rotationsPrint.build(ro, state.libero);
+        sheet.dataset.libero = String(state.libero);
+        document.body.appendChild(sheet);
+      }
       const data = guide.lesson(f, r, phase, serving);
       const steps = [t("Lineup", "Așezare"), serving ? t("Our serve", "Serviciul") : t("Serve receive", "Preluare"),
         serving ? t("Defense", "Apărare") : t("Attack", "Atac")];
       const rotation = t("Rotation ", "Rotația ") + r;
       const pressed = (button, on) => button.setAttribute("aria-pressed", String(on));
+      compare.hidden = !saved.custom;
+      views.forEach((b, i) => pressed(b, i === (f.custom ? 0 : 1)));
       tabs.forEach((b, i) => pressed(b, i + 1 === r));
       phases.forEach((b, i) => { pressed(b, i === phase); b.lastChild.textContent = steps[i]; });
       scenario.forEach((b, i) => pressed(b, !!i === serving));
@@ -262,7 +302,11 @@ RR.rotationsUI = (function () {
       }
       if (state.libero) {
         let note = f.server + t(" serves. L is off.", " servește. L e pe bancă.");
-        if (l && l.zone === 5) note = t("On the next rotation, L leaves and " + l.role + " returns in zone 4. " + f.nextServer + " moves to 1 to serve.",
+        if (f.nextServer === "L") note = t("Next rotation · MB1 returns in zone 4. L serves for MB2 in R6.",
+          "Rotația următoare · MB1 revine în zona 4. L servește în locul lui MB2 în R6.");
+        else if (f.server === "L") note = t("L serves for MB2 in R6, our one libero service spot this set.",
+          "L servește în locul lui MB2 în R6, singura poziție de serviciu a jucătorului libero în acest set.");
+        else if (l && l.zone === 5) note = t("On the next rotation, L leaves and " + l.role + " returns in zone 4. " + f.nextServer + " moves to 1 to serve.",
           "La următoarea rotație, L iese și " + l.role + " revine în zona 4. " + f.nextServer + " trece în 1 la serviciu.");
         else if (l && l.zone === 1) note = t(l.role + " serves in R" + r + ". L replaces her when receiving.",
           l.role + " servește în R" + r + ". L intră în locul său la preluare.");
@@ -307,7 +351,7 @@ RR.rotationsUI = (function () {
     function quiz() {
       RR.rotationsQuiz.render(openDialog(t("Rotation quiz", "Test de rotații")), {ro, showRotation: r => {
         dialog.close();
-        change({r, phase:0, serving:false, libero:false, track:"S"});
+        change({r, phase:0, serving:false, libero:false, track:"S", example:true});
         tabs[r - 1].focus({preventScroll:true});
         selector.scrollIntoView({block:"start"});
       }});
@@ -320,7 +364,8 @@ RR.rotationsUI = (function () {
     function showPlayer(role) {
       const f = formation;
       const p = f.players.find(item => item.role === role);
-      const body = openDialog(p.label + " · " + name(p.label));
+      const person = guide.players[p.label];
+      const body = openDialog((person ? person.full + " · " : "") + p.label + " · " + name(p.label));
       body.append(
         txt("p", "R" + state.r + "  /  " + t("Starts in zone ", "Începe în zona ") + p.zone + " · " + guide.spots[p.zone] + " · " + row(p), "rt-kicker"),
         txt("p", guide.roles.find(([id]) => p.label.startsWith(id))[1]),

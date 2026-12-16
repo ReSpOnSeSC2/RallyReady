@@ -93,16 +93,18 @@ RR.playerProfile = (function () {
     if (player.number) meta.push(h("span", { class: "pp-id__num", text: "#" + player.number }));
     if (player.position) {
       var coach = RR.positions && RR.positions.isCoachable(player.position);
+      var primary = RR.roster.positionLabel(player.position, player.rotationSlot);
       var chip = coach
         ? h("a", { class: "pp-id__pos pp-id__pos--link", href: "#positions",
-            "aria-label": "Coaching for " + player.position }, [player.position, " →"])
-        : h("span", { class: "pp-id__pos", text: player.position });
+            "aria-label": "Coaching for " + primary }, [primary, " →"])
+        : h("span", { class: "pp-id__pos", text: primary });
       if (coach) chip.addEventListener("click", function () {
         if (RR.positionsScreen && RR.positionsScreen.focus) RR.positionsScreen.focus(player.position);
       });
       meta.push(chip);
     }
-    if (player.position2) meta.push(h("span", { class: "pp-id__pos2 muted", text: "2nd: " + player.position2 }));
+    if (player.position2) meta.push(h("span", { class: "pp-id__pos2 muted" },
+      ["2nd", " · ", RR.roster.positionLabel(player.position2, player.rotationSlot2)]));
 
     return h("section", { class: "card pp-header" }, [
       h("div", { class: "pp-photo" }, [h("span", { class: "pp-photo__frame" }, [avatar]), photoActions]),
@@ -154,10 +156,11 @@ RR.playerProfile = (function () {
     // A position pill; the primary one links into Position coaching when the role
     // is coachable (mirrors the header chip), so the card is also a jump-off point.
     function posChip(pos, secondary) {
-      var label = secondary ? [h("span", { class: "pp-position__tag muted", text: "2nd" }), pos] : [pos];
+      var title = RR.roster.positionLabel(pos, secondary ? player.rotationSlot2 : player.rotationSlot);
+      var label = secondary ? [h("span", { class: "pp-position__tag muted", text: "2nd" }), title] : [title];
       if (!secondary && RR.positions && RR.positions.isCoachable(pos)) {
         var link = h("a", { class: "pp-position__chip pp-position__chip--link", href: "#positions",
-          "aria-label": "Coaching for " + pos }, [pos, " →"]);
+          "aria-label": "Coaching for " + title }, [title, " →"]);
         link.addEventListener("click", function () {
           if (RR.positionsScreen && RR.positionsScreen.focus) RR.positionsScreen.focus(pos);
         });
@@ -167,27 +170,12 @@ RR.playerProfile = (function () {
     }
 
     function positionEditor() {
-      var primary = RR.roster.positionSelect(player.position || "", "Primary position");
-      var secondary = RR.roster.secondaryPositionSelect(player.position2 || "");
-
+      var positions = RR.roster.positionFields(player);
       var saveBtn = h("button", { type: "button", class: "btn btn-primary pp-position__save" }, ["Save position"]);
       saveBtn.addEventListener("click", function () {
-        var pos = primary.value || "";
-        var pos2 = secondary.value || "";
-        // A secondary only makes sense alongside a (different) primary.
-        if (!pos || pos2 === pos) pos2 = "";
-        save(player.id, { position: pos, position2: pos2 }, host);
+        save(player.id, positions.getValue(), host);
       });
-
-      return h("div", { class: "pp-position__form" }, [
-        h("div", { class: "field" }, [
-          h("label", { class: "field-label", text: "Primary position" }), primary
-        ]),
-        h("div", { class: "field" }, [
-          h("label", { class: "field-label", text: "Secondary position (optional)" }), secondary
-        ]),
-        saveBtn
-      ]);
+      return h("div", { class: "pp-position__form" }, [positions.node, saveBtn]);
     }
 
     paint();

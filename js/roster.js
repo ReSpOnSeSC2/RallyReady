@@ -28,6 +28,40 @@ RR.roster = (function () {
     ];
   }
 
+  // Keep the coaching position stable for guides, drill filters and grouping.
+  // Only the two paired 5–1 roles have an optional numbered slot.
+  var slots = {
+    OH1: "Outside hitter", OH2: "Outside hitter",
+    MB1: "Middle blocker", MB2: "Middle blocker"
+  };
+  function basePosition(value) {
+    return Object.prototype.hasOwnProperty.call(slots, value) ? slots[value] : (value || "");
+  }
+  function choice(position, slot) {
+    return position && typeof slot === "string" && slots[slot] === position ? slot : (position || "");
+  }
+  function positionLabel(position, slot, compact) {
+    if (position && choice(position, slot) !== position) {
+      return compact ? slot : position + " " + slot.slice(-1) + " (" + slot + ")";
+    }
+    return (compact && RR.positions && RR.positions.abbr(position)) || position;
+  }
+  function positionData(first, second) {
+    var primary = basePosition(first);
+    var secondary = basePosition(second);
+    if (!primary || primary === secondary) secondary = "";
+    return {
+      position: primary,
+      rotationSlot: primary && primary !== first ? first : "",
+      position2: secondary,
+      rotationSlot2: secondary && secondary !== second ? second : ""
+    };
+  }
+  function normalizePositions(player) {
+    Object.assign(player, positionData(choice(player.position, player.rotationSlot),
+      choice(player.position2, player.rotationSlot2)));
+  }
+
   // --------------------------------------------------------------- data I/O --
   // Freshest active team (or null). Never cache — other screens may have written.
   function activeTeam() {
@@ -102,6 +136,7 @@ RR.roster = (function () {
       number: cleanNumber(fields.number),
       position: fields.position || ""
     });
+    normalizePositions(player);
     team.roster.push(player);
     persistTeam(team);
     return player.id;
@@ -118,6 +153,9 @@ RR.roster = (function () {
       if (patch && Object.prototype.hasOwnProperty.call(patch, "number")) {
         updated.number = cleanNumber(patch.number);
       }
+      if (patch && ["position", "position2", "rotationSlot", "rotationSlot2"].some(function (key) {
+        return Object.prototype.hasOwnProperty.call(patch, key);
+      })) normalizePositions(updated);
       return updated;
     });
     if (!updated) return null;
@@ -128,37 +166,63 @@ RR.roster = (function () {
   // Remove a player and their stored photo (kept in the separate RR.photos store).
   function removePlayer(id) {
     var team = cloneTeam();
-    if (!team) return;
+    if (!team || !team.roster.some(function (p) { return p.id === id; })) return false;
     team.roster = team.roster.filter(function (p) { return p.id !== id; });
+    Object.keys(team.lineup || {}).forEach(function (zone) {
+      if (team.lineup[zone] === id) delete team.lineup[zone];
+    });
     persistTeam(team);
-    if (RR.photos && RR.photos.remove) RR.photos.remove(id);
+    if (!RR.state.isSaveFailing() && RR.photos && RR.photos.remove) RR.photos.remove(id);
+    return true;
   }
 
-  // A labelled position <select>, reused by the Players add form and the profile.
-  // The blank/unset option reads "No position" (short, so it never gets clipped
-  // inside a narrow field — every field that uses this has its own visible label).
-  function positionSelect(value, ariaLabel) {
+  function positionSelect(value, ariaLabel, secondary) {
     var sel = h("select", { class: "input", "aria-label": ariaLabel || "Position (optional)" });
-    positionOptions().forEach(function (p) {
-      sel.appendChild(h("option", {
-        value: p,
-        text: p === "" ? "No position" : p,
-        selected: p === (value || "")
-      }));
+    function add(id, label) {
+      sel.appendChild(h("option", { value: id, text: label, selected: id === (value || "") }));
+    }
+    positionOptions().forEach(function (pos) {
+      if (secondary && pos === "Not sure yet") return;
+      add(pos, pos || (secondary ? "None" : "No position"));
+      Object.keys(slots).forEach(function (slot) {
+        if (slots[slot] === pos) add(slot, positionLabel(pos, slot));
+      });
     });
     return sel;
   }
 
-  // A SECONDARY-position <select>: a "None" blank plus the real coachable roles
-  // (no "Not sure yet" — a backup spot should be a concrete position). Shared by
-  // the add-player form and the profile so the two never drift apart.
   function secondaryPositionSelect(value, ariaLabel) {
-    var sel = h("select", { class: "input", "aria-label": ariaLabel || "Secondary position (optional)" });
-    sel.appendChild(h("option", { value: "", text: "None", selected: !value }));
-    ((RR.positions && RR.positions.LIST) || []).forEach(function (pos) {
-      sel.appendChild(h("option", { value: pos, text: pos, selected: pos === (value || "") }));
-    });
-    return sel;
+    return positionSelect(value, ariaLabel || "Secondary position (optional)", true);
+  }
+
+  // A secondary is a different position, even if one or both are numbered.
+  function positionFields(player) {
+    player = player || {};
+    var primary = positionSelect(choice(player.position, player.rotationSlot), "Primary position");
+    var secondary = secondaryPositionSelect(choice(player.position2, player.rotationSlot2));
+    function sync() {
+      var position = basePosition(primary.value);
+      secondary.disabled = !position;
+      if (!position || basePosition(secondary.value) === position) secondary.value = "";
+      Array.from(secondary.options).forEach(function (option) {
+        option.disabled = !!option.value && basePosition(option.value) === position;
+      });
+    }
+    primary.addEventListener("change", sync);
+    sync();
+    function field(cls, label, input) {
+      return h("label", { class: "pl-role " + cls }, [
+        h("span", { class: "pl-role__label", text: label }),
+        h("span", { class: "pl-role__select" }, [input])
+      ]);
+    }
+    return {
+      node: h("div", { class: "pl-positions" }, [
+        field("pl-add__pos", "Primary position", primary),
+        field("pl-add__pos2", "Secondary (optional)", secondary)
+      ]),
+      getValue: function () { return positionData(primary.value, secondary.value); }
+    };
   }
 
   // =================================================================== //
@@ -267,6 +331,8 @@ RR.roster = (function () {
     cleanNumber: cleanNumber,
     positionSelect: positionSelect,
     secondaryPositionSelect: secondaryPositionSelect,
+    positionFields: positionFields,
+    positionLabel: positionLabel,
     // attendance
     attendanceField: attendanceField,
     summarizeAttendance: summarizeAttendance,

@@ -70,8 +70,10 @@ RR.rotationsBreakdown = function (guide, state, actions) {
   ]);
 
   function playerRow({p, rule, why:reason}) {
-    const player = btn("rb-player", p.label, () => showPlayer(p.role),
-      p.label + " · " + name(p.label) + " · " + zone(p.zone));
+    const person = guide.players[p.label];
+    const player = btn("rb-player", [], () => showPlayer(p.role),
+      (person ? person.full + " · " : "") + p.label + " · " + name(p.label) + " · " + zone(p.zone));
+    RR.rotationsBadge(player, p.label, person);
     player.dataset.position = p.label.replace(/\d+$/, "");
     return h("tr", {role:"row"}, [
       h("th", {role:"rowheader", scope:"row"}, [player]),
@@ -86,7 +88,7 @@ RR.rotationsBreakdown = function (guide, state, actions) {
   let last;
   function update(f) {
     const { r, serving, libero:useLibero } = state;
-    const id = [r, serving, useLibero].join("/");
+    const id = JSON.stringify([r, serving, useLibero, guide.players, f.players.map(p => p.steps[1])]);
     if (id === last) return;
     last = id;
     const data = guide.breakdown(f, r, serving);

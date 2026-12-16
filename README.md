@@ -111,7 +111,14 @@ The lesson uses an example team, so you can start before creating a roster.
    role codes. Toggle **Zones** for starting positions or **Rows** to see who
    is front or back after contact. In **Move players**, drag a dot or select one and tap a
    spot, or use the arrow keys. Green shows the allowed area for her stance
-   with her teammates in place. Close the board to discard practice moves.
+   with her teammates in place. The green rectangle applies to the center of
+   her dot, using the example stance. Nudge with the **5 cm** buttons for tight
+   spots. Fix any positioning faults before saving.
+   **Save setup** stores this rotation, situation and libero choice in this
+   browser. **Save & play** runs from lineup through those spots at service
+   contact and on to the usual attack or defense. Compare **My setup** with
+   **Example**, or use **Reset** and **Save reset** to restore one setup.
+   Closing the editor discards any unsaved changes.
 3. Choose **Why these positions?** under the court. Compare each player's
    zone and required order at service contact with the reason for her spot.
    Use the arrows to change rotations, switch between **Receiving** and
@@ -120,6 +127,15 @@ The lesson uses an example team, so you can start before creating a roster.
    OH1 moves from zone 2 to 1 to serve and S moves to 6. Win again on your own
    serve and stay in R2. Use **Quiz** to test your calls or print all six
    rotations for the gym.
+
+Add your roster under **Players**. Use OH1, OH2, MB1 and MB2 to tell the two
+outsides and two middles apart. **Names** below the court lets you check
+automatic assignments, choose players manually or show only the role codes.
+Tap any named dot for the full name. In **Players**, choose **Edit name** or
+**Delete** on a player card. Renaming keeps the same player ID and profile.
+Deleting removes the profile and frees her lineup spot after confirmation.
+With **Libero** on, L serves for MB2 in
+R6. MB1 still serves in R3. L can replace either back-row middle on reception.
 
 The lesson follows the [USA Volleyball 2025–27 indoor rules](https://usavolleyball.org/wp-content/uploads/2023/03/2025-2027-USAV-Indoor-Rules-Book_FINAL.pdf#page=37).
 At serve contact, both teams keep their rotational order except for the server.

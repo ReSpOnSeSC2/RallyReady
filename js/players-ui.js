@@ -72,15 +72,14 @@ RR.players = (function () {
       placeholder: "Player name", autocomplete: "off", "aria-label": "Player name"
     });
     var numberInput = h("input", {
-      type: "text", class: "input", inputmode: "numeric", maxlength: "3",
+      type: "text", class: "input", id: "pl-add-number", inputmode: "numeric", maxlength: "3",
       placeholder: "No.", "aria-label": "Jersey number (optional)"
     });
     numberInput.addEventListener("input", function () {
       var cleaned = RR.roster.cleanNumber(numberInput.value);
       if (cleaned !== numberInput.value) numberInput.value = cleaned;
     });
-    var positionSelect = RR.roster.positionSelect("", "Primary position");
-    var position2Select = RR.roster.secondaryPositionSelect("");
+    var positions = RR.roster.positionFields();
 
     // Photo control: a tappable avatar that picks + crops an image.
     var avatarWrap = h("span", { class: "pl-add__avatar" });
@@ -105,13 +104,7 @@ RR.players = (function () {
     function submit() {
       var name = nameInput.value.trim();
       if (!name) { nameInput.focus(); return; }
-      var position = positionSelect.value || "";
-      var position2 = position2Select.value || "";
-      // A secondary only makes sense alongside a (different) primary.
-      if (!position || position2 === position) position2 = "";
-      var id = RR.roster.addPlayer({
-        name: name, number: numberInput.value, position: position, position2: position2
-      });
+      var id = RR.roster.addPlayer(Object.assign({ name: name, number: numberInput.value }, positions.getValue()));
       if (id && pendingPhoto && RR.photos) RR.photos.set(id, pendingPhoto);
       ui.confirmToast("Player added.");
       refresh(host);
@@ -138,23 +131,14 @@ RR.players = (function () {
           photoBtn,
           h("span", { class: "pl-add__photolabel muted", text: "Photo" })
         ]),
-        h("div", { class: "pl-add__fields" }, [
-          h("div", { class: "field" }, [
-            h("label", { for: "pl-add-name", text: "Name" }), nameInput
-          ]),
-          h("div", { class: "pl-add__row" }, [
-            h("div", { class: "field pl-add__num" }, [
-              h("label", { class: "field-label", text: "Number" }), numberInput
-            ]),
-            h("div", { class: "field pl-add__pos" }, [
-              h("label", { class: "field-label", text: "Position" }), positionSelect
-            ])
-          ]),
-          h("div", { class: "field pl-add__pos2" }, [
-            h("label", { class: "field-label", text: "Secondary position (optional)" }), position2Select
-          ])
+        h("div", { class: "field" }, [
+          h("label", { for: "pl-add-name", text: "Name" }), nameInput
+        ]),
+        h("div", { class: "field pl-add__num" }, [
+          h("label", { for: "pl-add-number", text: "Number" }), numberInput
         ])
       ]),
+      positions.node,
       addBtn,
       h("p", { class: "muted pl-add__privacy",
         text: "Photos are stored only on this device — they’re never uploaded." })
@@ -248,28 +232,96 @@ RR.players = (function () {
   }
 
   function playerCard(player, host) {
-    var posChip = player.position
-      ? h("span", { class: "pl-card__pos", text: player.position })
-      : h("span", { class: "pl-card__pos pl-card__pos--none muted", text: "No position" });
-
+    var primary = RR.roster.positionLabel(player.position, player.rotationSlot) || "No position";
+    var secondary = RR.roster.positionLabel(player.position2, player.rotationSlot2);
+    var description = [RR.i18n.t("Open " + player.name + "'s profile"),
+      player.number && "#" + player.number, RR.i18n.t(primary),
+      secondary && RR.i18n.t("2nd") + " " + RR.i18n.t(secondary)].filter(Boolean);
     var card = h("button", { type: "button", class: "pl-card",
-      "aria-label": "Open " + player.name + (player.number ? ", number " + player.number : "") +
-        (player.position ? ", " + player.position : "") }, [
+      "aria-label": description.join(", ") }, [
       h("span", { class: "pl-card__avatarwrap" }, [
         RR.photos.avatar(player, 56),
         player.number
           ? h("span", { class: "pl-card__num", "aria-hidden": "true", text: player.number })
           : null
       ]),
-      h("span", { class: "pl-card__name", text: player.name }),
-      posChip
+      h("span", { class: "pl-card__name", "data-no-i18n":"", text: player.name }),
+      h("span", { class: "pl-card__roles" }, [
+        h("span", { class: "pl-card__pos" + (player.position ? "" : " pl-card__pos--none muted"),
+          title: primary, text: RR.roster.positionLabel(player.position, player.rotationSlot, true) || primary }),
+        secondary ? h("span", { class: "pl-card__pos pl-card__pos--secondary", title: secondary,
+          text: RR.roster.positionLabel(player.position2, player.rotationSlot2, true) }) : null
+      ])
     ]);
     card.addEventListener("click", function () {
       if (!(RR.playerProfile && RR.playerProfile.open)) return;
       RR.playerProfile.open(player.id);
       location.hash = "#player";
     });
-    return card;
+    var ro = RR.i18n.getLang() === "ro";
+    function action(remove, label, text) {
+      return h("button", {type:"button", class:remove ? "pl-delete" : "pl-rename",
+        text:text, "aria-label":label + " · " + player.name, title:label,
+        onclick:function () { managePlayer(player, host, remove, ro); }});
+    }
+    var edit = ro ? "Editează numele" : "Edit name";
+    return h("div", {class:"pl-member", "data-player":player.id}, [
+      card, h("div", {class:"pl-manage", "data-no-i18n":""}, [
+        action(false, edit, ro ? "Nume" : edit),
+        action(true, ro ? "Șterge jucătorul" : "Delete player", ro ? "Șterge" : "Delete")
+      ])
+    ]);
+  }
+
+  // A small, focused edit leaves the add form (including any pending photo)
+  // untouched. Address the selected player by ID, even for duplicate names.
+  function managePlayer(player, host, remove, ro) {
+    var teamId = RR.state.getActiveTeamId();
+    var t = function (en, romanian) { return ro ? romanian : en; };
+    var title = remove ? t("Delete player?", "Ștergi jucătorul?") : t("Edit name", "Editează numele");
+    var dialog = h("dialog", {class:"pl-dialog", "aria-labelledby":"pl-dialog-title",
+      "aria-describedby":"pl-dialog-player", "data-no-i18n":""});
+    var input = h("input", {class:"input", type:"text", autocomplete:"off", value:player.name,
+      required:true, "aria-label":t("Player name", "Numele jucătorului")});
+    var cancel = h("button", {type:"button", class:"btn btn-ghost", text:t("Cancel", "Anulează"),
+      onclick:function () { dialog.close(); }});
+    var confirm = h("button", {type:"submit", class:"btn " + (remove ? "pl-confirm-delete" : "btn-primary"),
+      text:remove ? t("Delete player", "Șterge jucătorul") : t("Save name", "Salvează")});
+    input.addEventListener("input", function () { confirm.disabled = !input.value.trim(); });
+    var form = h("form", {}, [
+      h("h2", {id:"pl-dialog-title", text:title}),
+      h("p", {id:"pl-dialog-player", text:(player.number ? "#" + player.number + " · " : "") + player.name}),
+      remove ? h("p", {class:"muted", text:t(
+        "This removes the player from your roster and lineup and deletes their photo, notes, goals and skills. You can’t undo this.",
+        "Jucătorul va fi eliminat din lot și din formație. Fotografia, notițele, obiectivele și abilitățile se șterg definitiv.")}) : input,
+      h("div", {class:"pl-dialog-actions"}, [cancel, confirm])
+    ]);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = input.value.trim();
+      if (!remove && !name) { input.focus(); return; }
+      if (RR.state.getActiveTeamId() !== teamId) { dialog.close(); return; }
+      var changed = remove ? RR.roster.removePlayer(player.id) : RR.roster.updatePlayer(player.id, {name:name});
+      dialog.close();
+      if (!changed) return;
+      var old = host.querySelector(".pl-squad");
+      var members = Array.from(old.querySelectorAll(".pl-member"));
+      var index = members.findIndex(function (node) { return node.dataset.player === player.id; });
+      var next = buildSquadCard(host);
+      old.replaceWith(next);
+      var list = Array.from(next.querySelectorAll(".pl-member"));
+      var target = remove ? list[Math.min(index, list.length - 1)] :
+        list.find(function (node) { return node.dataset.player === player.id; });
+      (target ? target.querySelector(".pl-card") : host.querySelector("#pl-add-name")).focus({preventScroll:true});
+      if (!RR.state.isSaveFailing()) ui.confirmToast(remove ? t("Player deleted.", "Jucător șters.") :
+        t("Name updated.", "Nume actualizat."));
+    });
+    dialog.appendChild(form);
+    host.appendChild(dialog);
+    dialog.addEventListener("close", function () { dialog.remove(); }, {once:true});
+    dialog.showModal();
+    if (remove) cancel.focus();
+    else { input.focus(); input.select(); }
   }
 
   // ======================================================================= //

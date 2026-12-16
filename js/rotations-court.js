@@ -1,6 +1,28 @@
 // One button per lineup slot, kept alive across rotations for focus and motion.
 // Both paths and player centres use the court's 9 x 9 coordinate system.
 window.RR = window.RR || {};
+// Keep the role inside each named dot so coaching cues still match it. Only
+// the name is scaled for width. Full names remain in the accessible label.
+RR.rotationsBadge = (function () {
+  const h = RR.ui.h;
+  const measure = document.createElement("canvas").getContext("2d");
+  function badge(el, code, person, zone) {
+    const label = person?.short || code;
+    if (el.dataset.code === code && el.dataset.text === label && el.classList.contains("is-named") === !!person) return;
+    el.dataset.code = code;
+    el.dataset.text = label;
+    el.classList.toggle("is-named", !!person);
+    el.replaceChildren(h("b", {text:label}));
+    if (person) {
+      measure.font = '800 100px "Hanken Grotesk", Arial, sans-serif';
+      const width = measure.measureText(label).width / 100;
+      el.style.setProperty("--rt-fit", Math.min(1, 2.82 / Math.max(1, width)));
+      el.append(h("small", {text:code}));
+    }
+    if (zone) el.append(h("span"));
+  }
+  return badge;
+})();
 RR.rotationsCourt = function (guide, inspect) {
   "use strict";
   const h = RR.ui.h;
@@ -69,7 +91,8 @@ RR.rotationsCourt = function (guide, inspect) {
     el.classList.remove("in-transit");
     el.classList.toggle("is-serving", serving && phase !== 0);
     el.classList.toggle("show-zones", !!state.showZones);
-    el.dataset.serverSide = ["right", "center", "left"][(r-1)%3];
+    el.dataset.serverSide = f.by(1).steps[1][0] < 4.5 ? "left" : "right";
+    el.classList.toggle("is-custom", !!f.custom);
     marks.innerHTML = arrows(f, state);
     f.players.forEach(p => {
       const button = pieces[p.role];
@@ -80,9 +103,10 @@ RR.rotationsCourt = function (guide, inspect) {
       button.classList.toggle("is-tracked", active && !!phase);
       button.classList.toggle("is-passer", phase === 1 && p.passes);
       button.classList.toggle("is-libero", p.label === "L");
-      button.setAttribute("aria-label", p.label + " · " + name(p.label) + ", " + zone(p.zone) + ", " + row(p) +
+      const person = guide.players?.[p.label];
+      button.setAttribute("aria-label", (person ? person.full + " · " : "") + p.label + " · " + name(p.label) + ", " + zone(p.zone) + ", " + row(p) +
         (phase === 1 && p.passes ? t(", passer", ", preluare") : ""));
-      badge.firstChild.textContent = p.label;
+      RR.rotationsBadge(badge, p.label, person, true);
       badge.lastChild.textContent = phase === 2 ?
         (p.front ? t("F", "I") : t("B", "II")) : p.zone;
       const position = p.steps[phase];
@@ -119,7 +143,7 @@ RR.rotationsCourt = function (guide, inspect) {
       labels: Object.fromEntries(f.players.map(p => [p.role, p.label])) };
     phaseCaption = phase === 0 && paths ? t("Rotate clockwise when you win the serve", "Rotește la câștigarea serviciului") :
       phase === 1 && !serving ? t("Double rings mark the passers", "Cercurile duble indică preluarea") :
-      phase === 1 && serving ? t("Server · ", "Servește · ") + f.server :
+      phase === 1 && serving ? t("Server · ", "Servește · ") + (guide.players?.[f.server]?.short || f.server) :
       phase === 2 && state.showZones ? t("F = Front row   ·   B = Back row", "I = Linia întâi   ·   II = Linia a doua") :
       t("Tap a dot for the player’s job", "Atinge un punct pentru detalii");
     caption.textContent = phaseCaption;

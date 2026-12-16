@@ -58,12 +58,14 @@ RR.rotations = (function () {
 
   function formation(r, serving, libero) {
     const byZone = lineup(r);
+    // USAV 19.3.1.3b. Use the libero's single service-order position
+    // for MB2 (R6). Keep the MB2 slot for rotation and saved coordinates.
+    const serverFor = role => libero && role === "MB2" ? "L" : role;
     const players = zones.map((zone, i) => {
       const role = byZone[zone];
       const middle = role.startsWith("MB");
-      // Both middles serve for themselves in this example. L can replace
-      // one again on reception. A replacement never changes service order.
-      const replaced = libero && middle && !front(zone) && !(serving && zone === 1);
+      const replaced = libero && middle && !front(zone) &&
+        (!serving || zone !== 1 || serverFor(role) === "L");
       const spot = serving ? serve[(r - 1) % 3][i] : receive[r - 1][i];
       return {
         role, zone, label: replaced ? "L" : role, front: front(zone),
@@ -75,7 +77,7 @@ RR.rotations = (function () {
     const by = zone => players.find(p => p.zone === zone);
     const hitters = players.filter(p => p.front && p !== setter);
     const passers = players.filter(p => p.passes).sort((a, b) => a.steps[1][0] - b.steps[1][0]);
-    return { players, setter, by, hitters, passers, server: byZone[1], nextServer: byZone[2] };
+    return { players, setter, by, hitters, passers, server: serverFor(byZone[1]), nextServer: serverFor(byZone[2]) };
   }
 
   // The server is exempt from USAV relative position comparisons. Spell
@@ -131,6 +133,9 @@ RR.rotations = (function () {
     { 4:[3,3.9], 3:[2,.5] }
   ];
   function via(p, r, serving, step) {
+    // The example's bends are specific to its original spacing. A moved
+    // player takes a direct route through her new contact point.
+    if (p.adjusted) return null;
     if (step === 0) {
       if (serving) return p.zone === 1 && r % 3 === 0 ? [7.5,11] : null;
       if (r % 3) return null;

@@ -1,0 +1,37 @@
+/* Player name assignments use the same role palette as the 5–1 court. */
+.rn-editor { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+.rn-team, .rn-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.rn-team strong { color:var(--rt-ink); line-height:1.2; overflow-wrap:anywhere; }
+.rn-show { flex:none; min-height:42px; font-size:14px; }
+.rn-show i { position:relative; width:35px; height:21px; border-radius:20px; background:#78869a; }
+.rn-show i:before { content:""; position:absolute; top:3px; left:3px; width:15px; height:15px; background:#fff; border-radius:50%; }
+.rn-show[aria-checked="true"] i { background:#08766e; }
+.rn-show[aria-checked="true"] i:before { transform:translateX(14px); }
+.rn-mode { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:var(--rt-soft); border-radius:12px; }
+.rn-mode button { min-height:40px; border-radius:9px; color:var(--rt-muted); font-size:14px; }
+.rn-mode button[aria-pressed="true"] { color:var(--rt-ink); background:var(--surface); box-shadow:var(--rt-shadow); }
+.rn-note, .rn-status { font-size:14px; line-height:1.4; }
+.rn-slots { display:grid; gap:8px; grid-template-columns:minmax(0,1fr); }
+.rn-slot { display:grid; grid-template-columns:42px 114px minmax(0,1fr); gap:9px; align-items:center; }
+.rn-slot b {
+  display:grid; place-items:center; width:42px; aspect-ratio:1;
+  border-radius:50%; background:var(--rt-role); color:var(--rt-role-ink); font-size:14px; font-weight:800;
+}
+.rn-slot span { font-size:14px; font-weight:680; line-height:1.18; }
+.rn-slot select {
+  width:100%; min-width:0; min-height:44px; padding:6px 8px; text-overflow:ellipsis;
+  border:1px solid var(--rt-line); border-radius:10px; background:var(--surface);
+  color:var(--rt-ink); font:600 16px/1.2 var(--font-stack); cursor:pointer;
+}
+.rn-slot select:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
+.rn-status:empty { display:none; }
+.rn-actions { padding-top:12px; border-top:1px solid var(--rt-line); }
+.rn-actions a { min-height:44px; }
+.rn-actions .rn-save { min-width:45%; }
+@media (max-width:510px) {
+  .rn-editor { gap:10px; }
+  .rn-slot { grid-template-columns:42px minmax(0,1fr); }
+  .rn-slot span { display:none; }
+  .rn-team strong { font-size:15px; }
+  .rn-show { font-size:13px; gap:6px; }
+}

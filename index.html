@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RallyReady" />
   <title>RallyReady</title>
-  <meta name="rallyready-release" content="97" />
+  <meta name="rallyready-release" content="98" />
   <script>
     // Start the update check before downloading the rest of the app.
     (function () {
@@ -117,7 +117,7 @@
   <link rel="stylesheet" href="css/features.css" />
   <link rel="stylesheet" href="css/roster.css" />
   <!-- Players tab + 1-on-1 profile (squad grid, photos, notes, goals, skills). -->
-  <link rel="stylesheet" href="css/players.css" />
+  <link rel="stylesheet" href="css/players.css?v=98" />
   <!-- Position coaching guides + lineup builder. -->
   <link rel="stylesheet" href="css/positions.css" />
   <link rel="stylesheet" href="css/calendar.css" />
@@ -140,7 +140,8 @@
   <!-- Print-only stylesheet (a coach's carry sheet). -->
   <link rel="stylesheet" href="css/print.css?v=93" />
   <link rel="stylesheet" href="css/rotations.css?v=97" />
-  <link rel="stylesheet" href="css/rotations-editor.css?v=96" />
+  <link rel="stylesheet" href="css/rotations-editor.css?v=98" />
+  <link rel="stylesheet" href="css/rotations-roster.css?v=98" />
   <link rel="stylesheet" href="css/rotations-print.css?v=95" />
 </head>
 <body>
@@ -250,7 +251,7 @@
   <!-- Localization engine + Romanian dictionary (loads early so every module's
        output can be translated at render time; the flag toggle lives in the header). -->
   <script defer src="js/i18n.js?v=93"></script>
-  <script defer src="js/i18n-ui.js?v=95"></script>
+  <script defer src="js/i18n-ui.js?v=98"></script>
   <script defer src="js/i18n-content.js"></script>
   <script defer src="js/i18n-content2.js"></script>
   <script defer src="js/i18n-positions.js?v=95"></script>
@@ -285,7 +286,7 @@
   <!-- Position coaching content + API (data loads first, then the helpers that
        read it + the drill library). Loaded before roster.js, which reads
        RR.positions for its position <select> options. -->
-  <script defer src="js/rotations.js?v=95"></script>
+  <script defer src="js/rotations.js?v=98"></script>
   <script defer src="js/positions-data.js?v=95"></script>
   <script defer src="js/positions.js?v=95"></script>
   <script defer src="js/periodization.js"></script>
@@ -337,23 +338,25 @@
   <script defer src="js/plan-edit.js"></script>
   <script defer src="js/run.js?v=93"></script>
   <script defer src="js/share.js?v=93"></script>
-  <script defer src="js/roster.js"></script>
+  <script defer src="js/roster.js?v=98"></script>
   <!-- Players tab, 1-on-1 profile, position coaching screen, lineup builder.
        They compose RR.ui / RR.roster / RR.photos / RR.positions / RR.diagram. -->
-  <script defer src="js/players-ui.js"></script>
-  <script defer src="js/player-profile.js"></script>
+  <script defer src="js/players-ui.js?v=98"></script>
+  <script defer src="js/player-profile.js?v=98"></script>
   <script defer src="js/positions-ui.js?v=95"></script>
   <script defer src="js/lineup.js?v=95"></script>
   <script defer src="js/rotations-reasons.js?v=97"></script>
-  <script defer src="js/rotations-guide.js?v=97"></script>
-  <script defer src="js/rotations-court.js?v=96"></script>
+  <script defer src="js/rotations-guide.js?v=98"></script>
+  <script defer src="js/rotations-court.js?v=98"></script>
   <script defer src="js/rotations-practice.js?v=95"></script>
-  <script defer src="js/rotations-editor.js?v=96"></script>
+  <script defer src="js/rotations-setups.js?v=98"></script>
+  <script defer src="js/rotations-roster.js?v=98"></script>
+  <script defer src="js/rotations-editor.js?v=98"></script>
   <script defer src="js/rotations-check.js?v=96"></script>
   <script defer src="js/rotations-quiz.js?v=96"></script>
-  <script defer src="js/rotations-print.js?v=95"></script>
-  <script defer src="js/rotations-breakdown.js?v=97"></script>
-  <script defer src="js/rotations-ui.js?v=97"></script>
+  <script defer src="js/rotations-print.js?v=98"></script>
+  <script defer src="js/rotations-breakdown.js?v=98"></script>
+  <script defer src="js/rotations-ui.js?v=98"></script>
   <script defer src="js/calendar.js"></script>
   <script defer src="js/team.js"></script>
   <script defer src="js/season.js"></script>

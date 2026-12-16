@@ -4,7 +4,7 @@ window.RR = window.RR || {};
 RR.rotationsGuide = function (ro) {
   "use strict";
   const t = (en, rom) => ro ? rom : en;
-  const reason = RR.rotationsReasons(ro);
+  const exampleReason = RR.rotationsReasons(ro);
   const roleNames = {
     S: t("Setter", "Ridicător"), OPP: t("Opposite", "Opus"),
     OH: t("Outside hitter", "Extremă"), MB: t("Middle blocker", "Centru"), L: "Libero"
@@ -44,8 +44,8 @@ RR.rotationsGuide = function (ro) {
       t("After contact, switch to playing positions. Your row stays the same for the rally. A back-row setter can set at the net but cannot complete a block or take part in a completed block. To finish an attack on a ball entirely above net height, a back-row hitter must take off fully behind the 3 m line. Landing in front is fine. The libero can never finish that attack, even from behind the line.",
         "După lovitură, treci pe postul de joc. Linia rămâne aceeași tot schimbul. Un ridicător din spate poate ridica la fileu, dar nu poate efectua sau participa la un blocaj efectiv. Pentru a finaliza un atac la mingea complet deasupra fileului, un atacant din spate trebuie să sară complet din spatele liniei de 3 m. Poate ateriza în față. Jucătorul libero nu poate finaliza un astfel de atac nici din spatele liniei.")],
     [t("Add the libero", "Introdu jucătorul libero"),
-      t("L follows the replaced player’s slot and leaves before it reaches the front row. Exchange while the ball is dead, before the service whistle, through the libero replacement zone by your bench. Normally a completed rally separates replacements. USAV permits L to serve in one service-order position per set. Here L never serves.",
-        "L preia locul jucătorului înlocuit și iese înainte ca acesta să ajungă în prima linie. Schimbul se face când mingea e afară din joc, înaintea fluierului de serviciu, prin zona de înlocuire de lângă bancă. De regulă, între înlocuiri se joacă un schimb complet. USAV permite ca L să servească într-o singură poziție pe set. Aici L nu servește.")],
+      t("L replaces a back-row middle. USAV allows the libero to serve in one service-order spot per set. With Libero on, L serves for MB2 every time we serve in R6. MB1 serves in R3. When we win the serve in R5, MB1 returns to the front row and L can go directly to serve for MB2. Make replacements while the ball is dead, before the whistle, through the replacement zone by your bench.",
+        "L înlocuiește un centru din linia a doua. USAV permite ca L să servească într-o singură poziție din ordinea de serviciu pe set. Cu Libero activ, L servește în locul lui MB2 de fiecare dată când servim în R6. MB1 servește în R3. Când câștigăm serviciul în R5, MB1 revine în prima linie și L poate trece direct la serviciu în locul lui MB2. Fă înlocuirile când mingea e afară din joc, înaintea fluierului, prin zona de înlocuire de lângă bancă.")],
     [t("Compare the same rotation", "Compară aceeași rotație"),
       t("Receiving and Serving show two situations for the same lineup. If you win on receive, go to the next rotation before serving. If you lose your serve, stay in this rotation and choose Receiving.",
         "Preluare și Serviciu arată două situații pentru aceeași ordine. Dacă ai câștigat la preluare, treci la rotația următoare înainte de serviciu. Dacă ai pierdut serviciul, rămâi în această rotație și alege Preluare.")]
@@ -97,6 +97,70 @@ RR.rotationsGuide = function (ro) {
       "S face un pas scurt la țintă. MB1 vine din stânga. După preluare OH1 se deschide spre tușa stângă pentru elan.")
   ];
 
+  // A saved contact point may change passing order or remove a planned
+  // switch. Describe what we can see, without inferring the coach's intent.
+  const metres = n => n.toFixed(2).replace(".", ro ? "," : ".") + " m";
+  const distance = p => Math.hypot(p.steps[2][0] - p.steps[1][0], p.steps[2][1] - p.steps[1][1]);
+  function setterStart(p) {
+    const d = distance(p);
+    return d ? t(`S starts ${metres(d)} from the setting target.`, `S pornește la ${metres(d)} de ținta ridicării.`) :
+      t("S is already at the setting target.", "S este deja la ținta ridicării.");
+  }
+
+  function customContact(f, serving) {
+    if (!serving) return setterStart(f.setter) + t(
+      " Leave room for S to follow the pass. Agree who takes serves between passers.",
+      " Faceți loc pentru ca S să urmărească mingea. Stabiliți cine preia serviciile dintre doi jucători.");
+    const [x, y] = f.by(1).steps[1];
+    return t(
+      `${f.server} serves ${metres(x)} from the left sideline and ${metres(y - 9)} behind the end line. Keep the ball visible to the receivers.`,
+      `${f.server} servește la ${metres(x)} de tușa stângă și la ${metres(y - 9)} în spatele liniei de fund. Adversarii trebuie să vadă mingea.`);
+  }
+
+  function reason(p, f, r, serving) {
+    if (!f.custom) return exampleReason(p, f, r, serving);
+    const id = p.label;
+    if (p.passes) {
+      const same = f.passers.find(q => q.role !== p.role && q.steps[1][0] === p.steps[1][0]);
+      if (same) return t(
+        `${id} and ${same.label} share a lane. Decide who takes short serves and who takes deep ones.`,
+        `${id} și ${same.label} au același culoar. Stabiliți cine preia serviciile scurte și cine le preia pe cele lungi.`);
+      const [left, middle, right] = f.passers;
+      if (p.role === middle.role) return t(
+        `${id} passes between ${left.label} and ${right.label}. Call the ball early on both sides.`,
+        `${id} preia între ${left.label} și ${right.label}. Anunță mingea din timp pe ambele părți.`);
+      return p.role === left.role ? t(
+        `${id} is the leftmost passer. Agree with ${middle.label} who covers the gap to the right.`,
+        `${id} preia cel mai la stânga. Stabilește cu ${middle.label} cine acoperă spațiul din dreapta.`) : t(
+        `${id} is the rightmost passer. Agree with ${middle.label} who covers the gap to the left.`,
+        `${id} preia cel mai la dreapta. Stabilește cu ${middle.label} cine acoperă spațiul din stânga.`);
+    }
+    if (!serving && p.role === "S") return setterStart(p) + t(
+      " Watch the pass and adjust to take the second ball.",
+      " Urmărește preluarea și ajustează poziția pentru a doua minge.");
+    // This is the separation between the two dots, not the length of a curved run.
+    const d = distance(p);
+    const start = d ? t(`${id} starts ${metres(d)} from her next spot. `, `${id} pornește la ${metres(d)} de următoarea poziție. `) :
+      t(`${id} is already in position. `, `${id} este deja pe poziție. `);
+    if (serving && p.zone === 1) return start + t(
+      "Step onto the court after serving so you can defend a quick return.",
+      "Intră în teren după serviciu pentru a apăra o minge trimisă rapid înapoi.");
+    if (serving) return start + (p.front ? t(
+      "If two blockers cross, agree who goes closer to the net.",
+      "Dacă doi jucători se încrucișează la blocaj, stabiliți cine trece mai aproape de fileu.") : t(
+      "Watch for a quick return while the server comes in.",
+      "Urmărește o eventuală minge trimisă rapid înapoi cât timp colegul de la serviciu intră în teren."));
+    return start + (p.front ? t(
+      "Leave the passers a clear view of the serve as you prepare to attack.",
+      "Pregătește atacul fără a bloca vederea celor de la preluare.") : t(
+      "Leave room for the three passers and get ready to cover the hitter.",
+      "Fă loc celor trei de la preluare și pregătește-te să asiguri atacantul."));
+  }
+
+  const customAttack = t(
+    "S takes the second ball. Aim the pass just right of center near the net. If the pass drifts, S follows the ball.",
+    "S ridică a doua minge. Trimite preluarea lângă fileu, puțin la dreapta centrului. Dacă preluarea e imprecisă, S urmărește mingea.");
+
   function assignment(p, serving, r) {
     const x = p.steps[2][0];
     if (serving) {
@@ -108,7 +172,7 @@ RR.rotationsGuide = function (ro) {
           t("Defend deep in the middle.", "Apără lung în centru.")) +
         (p.role === "S" ? t(" Release to set after a teammate digs.", " Pleacă la ridicare după apărarea unui coleg.") : "");
     }
-    if (p.role === "S") return attack[r - 1];
+    if (p.role === "S") return p.custom ? customAttack : attack[r - 1];
     const first = p.passes ? t("Call the serve in your lane. ", "Strigă la mingea din culoarul tău. ") :
       t("Let the three passers take the serve. ", "Lasă serviciul celor trei de la preluare. ");
     if (p.front) return first + (x < 3 ? t("Prepare to hit on the left.", "Pregătește atacul în stânga.") :
@@ -123,7 +187,8 @@ RR.rotationsGuide = function (ro) {
     const s = f.setter;
     const list = group => group.map(p => p.label).join(" · ");
     const who = f.nextServer;
-    const rights = s.front ? t("S can block on the right after switching.", "S poate bloca în dreapta după schimbarea locurilor.") :
+    const rights = f.custom && s.front ? t("S can block on the right.", "S poate bloca în dreapta.") :
+      s.front ? t("S can block on the right after switching.", "S poate bloca în dreapta după schimbarea locurilor.") :
       t("S can set at the net but must stay out of the block.", "S poate ridica la fileu, dar nu participă la blocaj.");
     if (!phase) return {
       image: r === 1 ? "set" : "huddle",
@@ -136,19 +201,21 @@ RR.rotationsGuide = function (ro) {
         "Cu ridicătorul în spate, toți cei trei jucători din față pot ataca.")),
       facts: [[t("Front-row hitters", "Atacanți din față"), list(f.hitters)],
         [t("If we serve in R", "Dacă servim în R") + r, f.server]],
-      cue: t("Win the serve back? Rotate clockwise once. " + who + " moves from zone 2 to 1 to serve.",
+      cue: who === "L" ? t("Win the serve back? Rotate into R6. MB1 returns in zone 4. L serves for MB2 in zone 1.",
+        "Câștigi serviciul? Rotește în R6. MB1 revine în zona 4. L servește în locul lui MB2 în zona 1.") :
+        t("Win the serve back? Rotate clockwise once. " + who + " moves from zone 2 to 1 to serve.",
         "Ai câștigat serviciul? Rotește o dată în sensul acelor de ceasornic. " + who + " trece din zona 2 în 1 la serviciu.")
     };
     if (phase === 1 && !serving) return {
       image: "pass", heading: t("Hold until contact", "Așteaptă lovitura"),
-      body: receive[r - 1],
+      body: f.custom ? customContact(f, false) : receive[r - 1],
       facts: [[t("Passers, left to right", "Preluare, de la stânga"), list(f.passers)],
         [t("Second ball", "A doua minge"), name("S") + " · S"]],
       cue: t("Freeze at the hit. Check S first. ", "Oprește la lovitură. Verifică întâi S. ") + relative(s, f, false)
     };
     if (phase === 1) return {
       image: "serve", heading: f.server + t(" serves", " servește"),
-      body: t("The zone 1 player can serve anywhere behind the end line between the extended sidelines. Here she serves from the " +
+      body: f.custom ? customContact(f, true) : t("The zone 1 player can serve anywhere behind the end line between the extended sidelines. Here she serves from the " +
         ["right", "middle", "left"][(r-1)%3] + " to reach defense quickly. Keep the ball visible to the receivers.",
         "Jucătorul din zona 1 poate servi de oriunde din spatele liniei de fund, între prelungirile tușelor. Aici servește " +
         ["din dreapta", "din centru", "din stânga"][(r-1)%3] + " ca să ajungă rapid în apărare. Lasă mingea la vedere."),
@@ -168,7 +235,7 @@ RR.rotationsGuide = function (ro) {
     };
     return {
       image: "set", heading: t("Release to attack", "Pregătește atacul"),
-      body: attack[r - 1],
+      body: f.custom ? customAttack : attack[r - 1],
       facts: [[t("Hitters, left to right", "Atac, de la stânga"), list(ordered.filter(p => f.hitters.includes(p)))],
         [t("Setting target", "Ținta ridicării"), t("Right of center", "Dreapta de centru")]],
       cue: rights + " " + t("Switching spots never changes row status.", "Schimbarea locului nu schimbă linia.")
@@ -182,7 +249,7 @@ RR.rotationsGuide = function (ro) {
     const checks = RR.rotations.alignment(f, serving);
     const overlaps = checks.filter(check => check.second);
     const service = checks.find(check => check.axis === "serve");
-    const title = serving ? [
+    const title = f.custom ? t("Your saved setup", "Așezarea salvată") : serving ? [
       t("The two ends switch", "Jucătorii de la margini schimbă locurile"),
       t("A switch on the right", "Schimb în dreapta"),
       t("A switch on the left", "Schimb în stânga")
@@ -194,7 +261,7 @@ RR.rotationsGuide = function (ro) {
       t("OPP steps out of the pass", "OPP iese din preluare"),
       t("OH1 passes on the left", "OH1 preia în stânga")
     ][r - 1];
-    const insight = serving ? [
+    const insight = f.custom ? customContact(f, serving) : serving ? [
       t(`Wait for ${at(1)} to hit the serve. ${at(4)} crosses along the net to block on the right. ${at(2)} goes behind ${at(3)} to block on the left.`,
         `Așteaptă ca ${at(1)} să servească. ${at(4)} trece pe lângă fileu la blocaj în dreapta. ${at(2)} trece prin spatele lui ${at(3)} la blocaj în stânga.`),
       t(`${at(4)} holds the left side. As soon as ${at(1)} serves, ${at(3)} moves right along the net and ${at(2)} slips behind to block in the middle.`,

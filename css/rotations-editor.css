@@ -7,6 +7,38 @@
 .rt-move { background:var(--rt-ink); color:var(--rt-bg); margin-right:auto; }
 .rt-zones, .re-tools button, .re-libero { background:var(--rt-soft); }
 .rt-zones[aria-pressed="true"], .re-feet[aria-pressed="true"], .re-libero[aria-pressed="true"] { background:#09695f; color:#fff; }
+.rt-compare:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  padding:6px 14px; border-top:1px solid var(--rt-line);
+}
+.rt-replay { min-height:40px; color:var(--rt-em); font-size:14px; padding:6px; }
+.rt-replay:hover { text-decoration:underline; }
+.rt-view { padding:7px 13px; min-height:36px; font-size:14px; color:var(--rt-muted); }
+.rt-view[aria-pressed="true"] { background:var(--surface); box-shadow:var(--rt-shadow); color:var(--rt-ink); }
+.rt-links { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+.rt-names { padding:0 20px; font-size:14px; background:var(--rt-cue); color:var(--rt-em);
+  border-radius:0; border-top:1px solid var(--rt-line); border-left:1px solid var(--rt-line); }
+.rt-names:hover { text-decoration:underline; }
+.rt .is-named { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+.rt .is-named > b { white-space:nowrap; line-height:1; transform:scaleX(var(--rt-fit)); letter-spacing:-.025em; font-weight:800; }
+.rt .is-named > small { display:block; font-size:10px; font-weight:780; line-height:1; }
+.rt .rt-badge.is-named { inset:5%; }
+.rt .rt-badge.is-named span { top:-5%; right:0; }
+.rt .rt-player .rt-badge.is-named > b { font-size:clamp(9px,4.4cqw,21px); }
+.rt .rt-badge.is-named > small { font-size:clamp(7px,3.15cqw,15px); }
+.rt .rb-player.is-named > b, .rt .re-person.is-named > b { font-size:13px; }
+.re-editor .show-feet .rt-player[aria-pressed="true"] .rt-badge.is-named small { visibility:hidden; }
+.re-editor .show-feet .rt-player[aria-pressed="true"] .rt-badge.is-named b { translate:0 -33%; font-size:clamp(9px,3.4cqw,15px); }
+.rt-dialog-top h2, .re-selection strong { overflow-wrap:anywhere; }
+@media (min-width:851px) and (max-width:1040px) {
+  .rb-main { grid-template-columns:minmax(320px,37%) minmax(0,1fr); }
+}
+@container (max-width:185px) {
+  .rt .rt-player .rt-badge.is-named > b { font-size:4.6cqw; }
+}
+.rt-arena.is-custom.is-serving .rt-caption { max-width:33%; }
+.rt-arena.is-custom.is-serving[data-server-side="left"] .rt-caption { left:auto; right:5%; }
+.rt-arena.is-custom .rt-player:focus-visible { z-index:8; }
 .rt-dialog:has(.re-editor) {
   width:min(1050px,96vw); max-width:none; max-height:94dvh; overscroll-behavior:contain;
 }
@@ -25,7 +57,18 @@
 .re-person[aria-pressed="true"] { outline:2px solid var(--rt-ink); outline-offset:1px; }
 .re-tools .re-feet { margin-left:auto; }
 .re-tools button:disabled { opacity:.5; }
-.re-side { padding:20px; display:grid; gap:16px; max-height:calc(94dvh - 62px); overflow:auto; }
+.re-side { padding:17px; display:grid; gap:12px; max-height:calc(94dvh - 62px); overflow:auto; }
+.re-buttons { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.re-buttons button { padding:9px 5px; font-size:14px; }
+.re-buttons button:disabled { opacity:.6; box-shadow:none; }
+.re-buttons .re-play:not(:disabled) { background:var(--rt-brand); color:#132238; }
+.re-side .re-message { font-size:13px; font-weight:660; color:var(--rt-muted); margin-top:6px; }
+.re-side .re-message.has-error { color:var(--rt-red); }
+.re-adjust { display:flex; align-items:center; gap:5px; margin:8px 0; }
+.re-adjust b { font-size:14px; margin-right:auto; }
+.re-adjust button { width:40px; height:40px; background:var(--rt-soft); }
+.re-adjust button:nth-of-type(2) .rt-icon { transform:rotate(180deg); }
+.re-side .re-limits { font-size:13px; font-variant-numeric:tabular-nums; }
 .re-person.re-invalid { box-shadow: inset 0 -4px 0 #c21818; }
 .re-result { background:color-mix(in srgb, var(--rt-green) 10%, var(--surface)); border-radius:12px; padding:14px; }
 .re-result strong { display:flex; gap:6px; align-items:center; color:var(--rt-green); }
@@ -56,8 +99,8 @@
 }
 .re-editor .rt-caption.has-error { color:white; background:#972621; }
 .re-area {
-  position:absolute; z-index:1; pointer-events:none; min-width:2px; min-height:2px;
-  background: #08c48247; border:2px dashed #006446; box-shadow:0 0 0 1px #edfffaab;
+  position:absolute; z-index:1; pointer-events:none; min-width:1px; min-height:1px; translate:-50% -50%;
+  background: #08c48247; outline:2px dashed #006446; outline-offset:-1px; box-shadow:0 0 0 1px #edfffaab;
 }
 .re-editor .is-serving .re-area { background: #4df59559; }
 .re-editor .rt-player { touch-action:none; cursor:grab; }
@@ -102,6 +145,8 @@
   .re-editor .is-serving .rt-wood { width:68%; }
   .re-tools, .re-tabs { padding:6px 10px; }
   .re-side { padding:5px 12px 16px; gap:10px; max-height:none; overflow:visible; }
+  .re-selection { display:contents; }
+  .re-adjust { order:-1; margin:0; }
   .re-result { padding:9px 12px; }
   .re-side p { font-size:14px; }
   .re-editor .rt-caption, .re-editor .is-serving .rt-caption { bottom:1%; }
@@ -113,6 +158,7 @@
   .rt-dialog:has(.re-editor) .rt-dialog-top h2 { font-size:18px; }
   .re-editor { display:grid; max-width:none; grid-template-columns:minmax(0,1fr) minmax(265px,42%); }
   .re-side { gap:9px; padding:8px; max-height:calc(100dvh - 47px); overflow:auto; }
+  .re-adjust { order:0; }
   .re-editor .rt-arena { height:calc(100dvh - 92px); aspect-ratio:auto; }
   .re-editor .rt-wood { width:min(79%, 74cqh); }
   .re-editor .is-serving .rt-wood { width:min(74%, 64cqh); }
@@ -123,12 +169,22 @@
   .re-situation .rt-mode,.re-libero { font-size:13px; padding-inline:8px; }
 }
 @media (max-width:570px) {
+  .rt-names { padding:0 14px; }
+  .rt-links button { gap:5px; font-size:14px; }
+  .rt-view { font-size:13px; padding-inline:9px; }
   .rt-actions { padding:6px 9px; gap:5px; justify-content:space-between; }
   .rt-actions button, .re-tools button { font-size:13px; padding:6px 8px; gap:4px; }
   .rt-move { margin-right:0; }
   .rt-hint { text-align:center; }
 }
 @media (max-width:374px) {
+  .rt-names { padding:0 9px; }
+  .rt-links button { font-size:13px; }
+  .rt-links .rb-jump .rt-icon:first-child { display:none; }
+  .re-buttons button { font-size:13px; }
+  .re-adjust button { width:37px; }
+  .rt-compare:not([hidden]) { padding-inline:8px; }
+  .rt-compare .rt-view { padding-inline:7px; }
   .rt-actions button, .re-tools button { font-size:12px; padding:5px; }
   .rt-actions .rt-check .rt-icon, .rt-actions .rt-zones .rt-icon { display:none; }
 }
