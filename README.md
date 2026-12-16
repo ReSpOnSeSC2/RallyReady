@@ -118,7 +118,8 @@ The lesson uses an example team, so you can start before creating a roster.
    browser. **Save & play** runs from lineup through those spots at service
    contact and on to the usual attack or defense. Compare **My setup** with
    **Example**, or use **Reset** and **Save reset** to restore one setup.
-   Closing the editor discards any unsaved changes.
+   The editor keeps unfinished moves on this device. **Resume draft** lets
+   you continue later. **Discard draft** takes you back to the last save.
 3. Choose **Why these positions?** under the court. Compare each player's
    zone and required order at service contact with the reason for her spot.
    Use the arrows to change rotations, switch between **Receiving** and
@@ -136,6 +137,28 @@ Tap any named dot for the full name. In **Players**, choose **Edit name** or
 Deleting removes the profile and frees her lineup spot after confirmation.
 With **Libero** on, L serves for MB2 in
 R6. MB1 still serves in R3. L can replace either back-row middle on reception.
+
+### Save and share the team's 5–1
+
+1. Check **Names** under the court. Use **Move players** and **Save setup**
+   for each formation you want to change. A green check marks a custom
+   rotation for the current situation and libero setting.
+2. Tap **Save lineup** and give it a name. The new lineup keeps the assigned
+   players, starting rotation and every saved setup across R1–R6, serving and
+   receiving, with Libero on and off. Other situations use the examples.
+   Later saves update the open lineup. Use **Save as** for a different group.
+3. Tap **Lineups** or the current lineup name to switch lineups, find a draft
+   or jump to a saved position. The 5–1 tab remembers where you left off.
+   Named lineups travel with the app's team backup. Drafts stay in the
+   current browser or installed app.
+4. Tap **Share** and pick the situation players should see first. Check
+   **Include short names on dots** if you want those names in the link.
+   Review the custom positions listed, then use **Share** or **Copy link**.
+   Anyone with the link can view the lineup name, chosen labels and saved
+   formations. Player profiles, notes, photos and drafts stay private.
+5. Players open the link in their browser and tap **Replay** to watch the
+   team move through the coach's saved spots. **Save copy** keeps a separate
+   version on their device. Send a new link after making changes.
 
 The lesson follows the [USA Volleyball 2025–27 indoor rules](https://usavolleyball.org/wp-content/uploads/2023/03/2025-2027-USAV-Indoor-Rules-Book_FINAL.pdf#page=37).
 At serve contact, both teams keep their rotational order except for the server.

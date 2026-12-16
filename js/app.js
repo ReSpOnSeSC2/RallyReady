@@ -87,6 +87,7 @@ RR.app = (function () {
   // ---- Router ---------------------------------------------------------------
   function currentRoute() {
     var id = (location.hash || "").replace(/^#/, "");
+    if (id.startsWith("rotations/")) return "rotations";
     return SCREENS[id] ? id : DEFAULT_ROUTE;
   }
 
@@ -281,6 +282,11 @@ RR.app = (function () {
     } else if (!failing && el && el.parentNode) {
       el.parentNode.removeChild(el);
     }
+    if (failing && RR.state.hasSaveConflict()) {
+      el.querySelector("span").textContent = RR.i18n.getLang() === "ro" ?
+        " Formația s-a schimbat în altă fereastră. Reîncarcă înainte de a salva din nou." :
+        " Another window changed this lineup. Reload before saving again.";
+    }
   }
 
   function init() {
@@ -306,7 +312,7 @@ RR.app = (function () {
     // Normalize empty/unknown hashes to the default route (no extra history entry).
     // Retired hashes that have a redirect are left for route() to forward.
     var raw = (location.hash || "").replace(/^#/, "");
-    if (!SCREENS[raw] && !REDIRECTS[raw]) { location.replace("#" + DEFAULT_ROUTE); }
+    if (!SCREENS[raw] && !REDIRECTS[raw] && !raw.startsWith("rotations/")) { location.replace("#" + DEFAULT_ROUTE); }
     route();
     window.addEventListener("hashchange", route);
     // Watch persistence health from boot onward (see updateStorageWarning).

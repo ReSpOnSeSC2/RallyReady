@@ -1,7 +1,7 @@
 // Resolve the seven teaching roles against the active team. Store only player
 // IDs and display preferences, separately from the team's actual lineup.
 window.RR = window.RR || {};
-RR.rotationsRoster = function (guide) {
+RR.rotationsRoster = function (guide, item, commit) {
   "use strict";
   const { t, name } = guide;
   const order = RR.rotations.order;
@@ -57,7 +57,7 @@ RR.rotationsRoster = function (guide) {
     const defaults = {manual:false, show:true, picks:{...auto}};
     if (!key) return defaults;
     try {
-      const saved = JSON.parse(window.localStorage.getItem(key));
+      const saved = item ? item.assignment : JSON.parse(window.localStorage.getItem(key));
       if (!saved || typeof saved.picks !== "object" || !saved.picks) return defaults;
       const picks = {};
       for (const role of roles) {
@@ -98,7 +98,16 @@ RR.rotationsRoster = function (guide) {
       names[role] = { full:p.full, short };
     }
   }
-  display(load());
+  // Freeze the resolved automatic picks into the named lineup. Names still
+  // follow roster edits because local assignments use player IDs.
+  function snapshot(config = load()) {
+    const picks = Object.fromEntries(Object.entries(chosen(config)).filter(([, id]) => people.has(id)));
+    return {manual:true, show:config.show, picks};
+  }
+  if (item?.labels) {
+    // A shared copy must never fill in blanks from the recipient's roster.
+    for (const [role, short] of Object.entries(item.labels)) names[role] = {full:short, short};
+  } else display(load());
 
   function edit(body, done) {
     const h = RR.ui.h;
@@ -163,13 +172,15 @@ RR.rotationsRoster = function (guide) {
     const save = button("rn-save rt-button rt-go", t("Save", "Salvează"), () => {
       try {
         if (!key || RR.state.getState().team?.id !== team.id) throw new Error();
-        window.localStorage.setItem(key, JSON.stringify(draft));
+        if (item) {
+          if (!commit({assignment:snapshot(draft), labels:undefined})) throw new Error();
+        } else window.localStorage.setItem(key, JSON.stringify(draft));
       } catch {
         status.textContent = t("Couldn’t save on this device. Check the active team and browser storage.",
           "Nu s-a putut salva pe acest dispozitiv. Verifică echipa activă și stocarea din browser.");
         return;
       }
-      display(draft);
+      display(item ? item.assignment : draft);
       done();
     });
     body.append(
@@ -180,5 +191,5 @@ RR.rotationsRoster = function (guide) {
     );
     refresh();
   }
-  return { names, edit };
+  return { names, edit, snapshot };
 };

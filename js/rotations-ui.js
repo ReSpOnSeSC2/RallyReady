@@ -5,8 +5,8 @@ RR.rotationsUI = (function () {
   "use strict";
   const h = RR.ui.h;
   const model = RR.rotations;
-  const state = { r: 1, phase: 0, serving: false, paths: true, libero: false, showZones: true, track: "S" };
   const icons = {
+    share: '<path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/>',
     book: '<path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1v14"/>',
     quiz: '<path d="M7 4H4v16h16V4h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="m8 13 3 3 5-5"/>',
     print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3"/><path d="M6 14h12v7H6zM17 11.5h1"/>',
@@ -45,7 +45,10 @@ RR.rotationsUI = (function () {
   function render(host) {
     const ro = isRO();
     const guide = RR.rotationsGuide(ro);
-    const roster = RR.rotationsRoster(guide);
+    const library = RR.rotationsLineups(guide, {icon, btn, txt, openDialog, goTo, edit:editNames, close:() => dialog.close()});
+    const {setups, roster, state, shared} = library;
+    let entries = setups.list();
+    let pendingEdit;
     guide.players = roster.names;
     const { t, name, zone, row } = guide;
     const root = h("div", { class: "rt", "data-no-i18n": "" });
@@ -55,8 +58,7 @@ RR.rotationsUI = (function () {
     const title = h("h1", { tabindex: "-1", text: t("5–1 Rotations", "Rotații 5–1") });
     const court = RR.rotationsCourt(guide, showPlayer);
     const intro = h("div", { class: "rt-intro" }, [
-      h("div", {}, [title, txt("p", t("One setter, five hitters. Follow the setter through all six rotations.",
-        "Un ridicător și cinci atacanți. Urmărește ridicătorul în toate cele șase rotații."))]),
+      h("div", {}, [title, library.bar]),
       h("div", { class: "rt-tools" }, [
         btn("rt-button rt-print", icon("print"), () => { stop(); window.print(); },
           t("Print all six rotations", "Tipărește toate rotațiile")),
@@ -73,7 +75,7 @@ RR.rotationsUI = (function () {
       const label = t("Rotation ", "Rotația ") + r;
       const button = btn("rt-choice", [dots, h("span", {}, [
         txt("b", label, "rt-long"), txt("b", "R" + r, "rt-short"), txt("small", t("Setter · ", "S · ") + zone(z))
-      ])], () => rotate(r), label + " · " + name("S") + " · " + zone(z));
+      ])], () => rotate(r, true), label + " · " + name("S") + " · " + zone(z));
       selector.append(button);
       return button;
     });
@@ -121,25 +123,32 @@ RR.rotationsUI = (function () {
     }
     const check = btn("rt-check", [icon("quiz", 17), t("Check order", "Verifică")], showChecks);
     const zones = btn("rt-zones", [icon("grid", 16), h("span")], () => change({showZones: !state.showZones}));
-    const move = btn("rt-move", [icon("move", 17), t("Move players", "Mută jucători")], () => {
-      RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide, {ro, icon, btn, txt, applySetup});
-    });
-    const views = [t("My setup", "Așezarea mea"), t("Example", "Exemplu")].map((label,i) =>
+    function editPositions() {
+      if (shared) { library.saveAs(); return; }
+      RR.rotationsEditor(openDialog(t("Move players", "Mută jucători")), state, guide,
+        {ro, icon, btn, txt, applySetup, setups, onEdit(selection) {
+          pendingEdit = selection;
+          setups.remember({...state, ...selection, phase:1});
+        }});
+    }
+    const move = btn("rt-move", [icon("move", 17), h("span")], editPositions);
+    const views = [shared ? t("Coach’s setup","Așezarea primită") : t("My setup", "Așezarea mea"), t("Example", "Exemplu")].map((label,i) =>
       btn("rt-view", label, () => change({example:!!i, phase:1})));
     const compare = h("div", {class:"rt-compare", hidden:true}, [
       h("div", {class:"rt-scenarios", role:"group", "aria-label":t("Compare setups", "Compară așezările")}, views),
       btn("rt-replay", [icon("play",15), t("Replay", "Reia")], () => {
-        change({phase:0});
+        change({phase:0}, 1);
         playSteps();
       }, t("Replay from the lineup", "Reia de la așezarea inițială"))
     ]);
     const breakdown = RR.rotationsBreakdown(guide, state, {btn, txt, icon, showPlayer, showChecks, change, toCourt});
-    const names = btn("rt-names", [icon("people",18), t("Names", "Nume")], () => {
+    const names = btn("rt-names", [icon("people",18), t("Names", "Nume")], library.names);
+    function editNames() {
       roster.edit(openDialog(t("Player names", "Numele jucătorilor")), () => {
         dialog.close();
         change({phase:state.phase});
       });
-    });
+    }
     const jump = btn("rb-jump", [icon("tip"), t("Why these positions?", "De ce stăm aici?"), icon("down",16)], () => {
       stop();
       breakdown.focus();
@@ -152,8 +161,16 @@ RR.rotationsUI = (function () {
     const layout = h("div", { class: "rt-layout" }, [
       h("div", { class: "rt-left" }, [board, hint]), summary
     ]);
-    root.append(intro, selector, layout, breakdown.el, references(), dialog, live);
-    dialog.addEventListener("close", () => { if (!dialog.open) dialog.replaceChildren(); });
+    root.append(intro, library.notice, selector, layout, breakdown.el, references(), dialog, live);
+    dialog.addEventListener("close", () => {
+      if (dialog.open) return;
+      dialog.replaceChildren();
+      if (pendingEdit) {
+        entries = setups.list();
+        change({...pendingEdit, phase:1, example:false});
+        pendingEdit = null;
+      }
+    });
     dialog.addEventListener("click", e => {
       if (e.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
@@ -223,13 +240,27 @@ RR.rotationsUI = (function () {
       timer = requestAnimationFrame(run);
       paintPlay();
     }
-    function change(patch) {
+    function goTo(selection, draft) {
+      change({...modelSelection(selection), phase:1, example:false});
+      if (draft) editPositions();
+      else {
+        dialog.close();
+        board.scrollIntoView({block:"start"});
+      }
+    }
+    function modelSelection({r, serving, libero}) {
+      return {r, serving, libero, track:serving ? model.lineup(r)[1] : "S"};
+    }
+    function change(patch, returnPhase) {
       stop();
+      if ("libero" in patch && !("phase" in patch) && setups.load(state.r, state.serving, patch.libero).custom) patch.phase = 1;
       const timing = !timeline.hidden;
       const keepFrame = timing && !("phase" in patch);
       timeline.hidden = !keepFrame;
       if (["r", "serving", "libero"].some(key => key in patch && patch[key] !== state[key])) state.example = false;
       Object.assign(state, patch);
+      // A comparison and the animation's moving playhead are temporary.
+      if (!shared) setups.remember({...state, phase:returnPhase ?? state.phase});
       // Leave a scrubbed frame directly. Never replay a whole leg from a
       // cached endpoint that the athletes have not reached yet.
       update(timing);
@@ -238,15 +269,22 @@ RR.rotationsUI = (function () {
     function applySetup(selection, replay) {
       // Save can stay open for editing another rotation. Save & play starts
       // before the contact frame so every edited player's arrival is visible.
+      pendingEdit = null;
+      entries = setups.list();
       if (replay) dialog.close();
-      change({...selection, example:false, phase:replay ? 0 : 1, paths:true});
+      change({...selection, example:false, phase:replay ? 0 : 1, paths:true}, 1);
       if (replay) {
         board.scrollIntoView({block:"start"});
         play.focus({preventScroll:true});
         playSteps();
       }
     }
-    function rotate(r) { change({r, phase: 0, track: state.serving ? model.lineup(r)[1] : "S"}); }
+    function rotate(r, direct = false) {
+      // A direct tap on a saved rotation should show the actual saved spots.
+      // Stepping through the lesson still starts each rotation at Lineup.
+      const custom = direct && setups.load(r, state.serving, state.libero).custom;
+      change({...modelSelection({...state, r}), phase:custom ? 1 : 0, example:false});
+    }
     function step(n) {
       if (!timeline.hidden && !Number.isInteger(frame)) change({phase:n > 0 ? Math.ceil(frame) : Math.floor(frame)});
       else if (n === 1 && state.phase === 2) rotate(model.next(state.r));
@@ -256,7 +294,7 @@ RR.rotationsUI = (function () {
     }
     function update(snap) {
       const { r, phase, serving, track } = state;
-      const saved = RR.rotationsSetups.load(r, serving, state.libero);
+      const saved = setups.load(r, serving, state.libero);
       const f = formation = saved.custom && state.example ? model.formation(r, serving, state.libero) : saved;
       if (!sheet || sheet.dataset.libero !== String(state.libero)) {
         sheet?.remove();
@@ -271,7 +309,16 @@ RR.rotationsUI = (function () {
       const pressed = (button, on) => button.setAttribute("aria-pressed", String(on));
       compare.hidden = !saved.custom;
       views.forEach((b, i) => pressed(b, i === (f.custom ? 0 : 1)));
-      tabs.forEach((b, i) => pressed(b, i + 1 === r));
+      const here = entries.filter(s => s.serving === serving && s.libero === state.libero);
+      const draft = here.some(s => s.r === r && s.draft);
+      move.lastChild.textContent = shared ? t("Save copy", "Salvează copia") :
+        draft ? t("Resume draft", "Reia ciorna") : t("Move players", "Mută jucători");
+      tabs.forEach((b, i) => {
+        pressed(b, i + 1 === r);
+        const entry = here.find(s => s.r === i + 1);
+        b.classList.toggle("has-setup", !!entry?.positions);
+        b.setAttribute("aria-label", b.title + (entry?.positions ? t(" · Custom positions"," · Poziții personalizate") : ""));
+      });
       phases.forEach((b, i) => { pressed(b, i === phase); b.lastChild.textContent = steps[i]; });
       scenario.forEach((b, i) => pressed(b, !!i === serving));
       paths.setAttribute("aria-checked", String(state.paths));
@@ -344,7 +391,8 @@ RR.rotationsUI = (function () {
         h("h2", { id: "rt-dialog-title", text: label }),
         btn("rt-close", icon("close", 21), () => dialog.close(), t("Close", "Închide"))
       ]), content);
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
+      else dialog.querySelector(".rt-close").focus();
       dialog.scrollTop = 0;
       return content;
     }

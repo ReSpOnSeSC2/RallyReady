@@ -3,7 +3,7 @@
 window.RR = window.RR || {};
 RR.rotationsEditor = function (body, lesson, guide, helpers) {
   "use strict";
-  const {ro, icon, btn, txt, applySetup} = helpers;
+  const {ro, icon, btn, txt, applySetup, setups, onEdit} = helpers;
   const h = RR.ui.h;
   const {t, name, zone, relative} = guide;
   const {validate, placement, scale} = RR.rotationsPractice;
@@ -30,12 +30,15 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
   const reset = btn("re-reset", [icon("rotate",17), t("Reset", "Refă")], () => {
     remember();
     f.players.forEach(p => { p.steps[1] = draft.original.by(p.zone).steps[1]; });
+    retain();
     draw();
   });
   const undo = btn("re-undo", [icon("undo",17), t("Undo","Anulează")], () => {
     const last = undoStack.pop();
     if (!last) return;
     last.positions.forEach((xy, i) => { f.players[i].steps[1] = xy; });
+    active = f.players.find(p => p.role === last.role);
+    retain();
     select(last.role);
   });
   const roster = RR.rotations.zones.map(z => btn("re-person", "", () => select(f.by(z).role)));
@@ -44,6 +47,19 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
   const cue = txt("p", "", "re-cue");
   const result = h("div", {class:"re-result", role:"status", "aria-atomic":"true"});
   const message = h("p", {class:"re-message", role:"status", "aria-atomic":"true"});
+  const discard = btn("re-discard", t("Discard draft", "Șterge ciorna"), () => {
+    if (drag) return;
+    if (!setups.clearDraft(state.r, state.serving, state.libero)) {
+      message.classList.add("has-error");
+      message.textContent = t("Couldn’t remove the draft. Check browser storage.", "Nu am putut șterge ciorna. Verifică stocarea în browser.");
+      return;
+    }
+    remember();
+    JSON.parse(draft.saved).forEach((xy, i) => { f.players[i].steps[1] = xy; });
+    draft.kept = true;
+    onEdit({r:state.r, serving:state.serving, libero:state.libero, track:active.role});
+    draw();
+  });
   const save = btn("re-save rt-button", [], () => persist(false));
   const replay = btn("re-play rt-button rt-dark", [icon("play", 16), h("span")], () => persist(true));
   const explain = txt("p", "", "re-explain");
@@ -64,7 +80,8 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     h("div", {class:"re-side"}, [
       h("div", {class:"re-situation"}, [h("div", {class:"rt-scenarios"}, scenarios), libero]),
       h("div", {class:"re-persist"}, [
-        h("div", {class:"re-buttons"}, [save, replay]), message
+        h("div", {class:"re-buttons"}, [save, replay]),
+        h("div", {class:"re-progress"}, [message, discard])
       ]),
       h("div", {class:"re-roster", role:"group", "aria-label":t("Choose a player","Alege un jucător")}, roster),
       result,
@@ -80,8 +97,8 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
           "Folosește butoanele de 5 cm pentru spații mici. Verdele verifică doar picioarele și ordinea jucătorului ales. Verifică distanțele și celelalte greșeli. Terenul arată primii 1,5 m din spatele liniei de fund. Zona de serviciu se întinde până la capătul zonei libere.")),
         txt("p", t("Save each rotation, situation and libero choice separately on this device. Playback moves from the lineup through your saved positions at the hit, then to the usual attack or defense.",
           "Salvează separat fiecare rotație, situație și opțiune de libero pe acest dispozitiv. Redarea trece de la așezare prin pozițiile salvate la serviciu, apoi la atacul sau apărarea obișnuită.")),
-        txt("p", t("Reset previews the original example. Save that reset to remove your setup. Closing discards unsaved changes.",
-          "Refă arată exemplul inițial. Salvează resetarea pentru a șterge așezarea ta. La închidere pierzi schimbările nesalvate."))
+        txt("p", t("Resume a draft on this device after closing. Save to use it in playback and shared links. Discard draft returns to your last save. Reset previews the example until you save the reset.",
+          "Poți relua ciorna pe acest dispozitiv după închidere. Salvează pentru redare și partajare. Șterge ciorna revine la ultima salvare. Refă arată exemplul până când salvezi resetarea."))
       ])
     ])
   );
@@ -96,16 +113,20 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     const {r, serving, libero} = state;
     const key = [r, serving, libero].join("/");
     if (!drafts.has(key)) {
-      const saved = RR.rotationsSetups.load(r, serving, libero);
+      const saved = setups.load(r, serving, libero);
+      const pending = setups.readDraft(r, serving, libero);
       const original = RR.rotations.formation(r, serving, libero);
-      drafts.set(key, {f:saved, original, base:positions(original), saved:positions(saved), undoStack:[]});
+      drafts.set(key, {f:pending?.f || saved, role:pending?.role, kept:true, original,
+        base:positions(original), saved:positions(saved), undoStack:[]});
     }
     draft = drafts.get(key);
     ({f, undoStack} = draft);
-    select(patch === null ? lesson.track : serving ? f.by(1).role : "S");
+    select(draft.role || (patch === null ? lesson.track : serving ? f.by(1).role : "S"));
+    if (patch && positions(f) !== draft.saved) onEdit({r, serving, libero, track:active.role});
   }
   function select(role) {
     active = f.players.find(p => p.role === role);
+    draft.role = role;
     state.track = role;
     draw();
   }
@@ -114,17 +135,23 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     undoStack.push({role:active.role, positions:f.players.map(p => p.steps[1])});
     if (undoStack.length > 100) undoStack.shift();
   }
+  function retain() {
+    const {r, serving, libero} = state;
+    draft.kept = setups.writeDraft(r, serving, libero, f, active.role);
+    if (draft.kept) onEdit({r, serving, libero, track:active.role});
+  }
   function persist(play) {
     if (drag || !ready) return;
     const {r, serving, libero} = state;
     if (draft.saved !== positions(f)) {
-      if (!RR.rotationsSetups.save(r, serving, libero, f)) {
+      if (!setups.save(r, serving, libero, f)) {
         message.classList.add("has-error");
         message.textContent = t("Couldn’t save. Check this browser’s storage and try again. Your edits are still here.",
           "Salvarea a eșuat. Verifică stocarea în browser și încearcă din nou. Modificările sunt încă aici.");
         return;
       }
       draft.saved = positions(f);
+      draft.kept = true;
       feedback();
     }
     applySetup({r, serving, libero, track:active.role}, play);
@@ -137,18 +164,21 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     const saved = draft.base !== draft.saved;
     undo.disabled = !undoStack.length;
     reset.disabled = original;
+    discard.hidden = !dirty;
     save.disabled = !ok || !dirty;
     replay.disabled = !ok;
     save.textContent = !dirty && saved ? t("Saved", "Salvat") : dirty && original ?
       t("Save reset", "Salvează resetarea") : t("Save setup", "Salvează");
     replay.lastChild.textContent = !dirty ? t("Play setup", "Redă") : original ?
       t("Reset & play", "Refă și redă") : t("Save & play", "Salvează și redă");
-    message.classList.toggle("has-error", !ok);
+    message.classList.toggle("has-error", !ok || !draft.kept);
     const label = "R" + state.r + " · " + scenarios[+state.serving].textContent +
       (state.libero ? " · Libero" : "") + " · ";
-    const status = !ok ? t("Fix the highlighted positions before saving.", "Corectează pozițiile marcate înainte de salvare.") :
+    const status = drag?.saved ? t("Moving…", "Mutare…") :
+      !draft.kept ? t("Draft couldn’t be saved. Check browser storage.", "Ciorna nu a fost salvată. Verifică stocarea în browser.") :
+      !ok ? t("Draft kept. Fix the highlighted positions before saving.", "Ciornă păstrată. Corectează pozițiile marcate înainte de salvare.") :
       dirty && original ? t("Save to restore the example.", "Salvează pentru a restabili exemplul.") :
-      dirty ? t("Unsaved changes", "Modificări nesalvate") :
+      dirty ? t("Draft kept. Save to play or share.", "Ciornă păstrată. Salvează pentru redare sau partajare.") :
       saved ? t("Saved on this device", "Salvat pe acest dispozitiv") :
         t("Example at serve contact", "Exemplu la serviciu");
     if (message.textContent !== label + status) message.textContent = label + status;
@@ -216,6 +246,7 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     if (drag) drag.saved = true;
     active.steps[1] = xy;
     Object.assign(pieces[active.role].style, coords(xy));
+    if (!drag) retain();
     feedback();
   }
   const directions = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowRight:[1,0], ArrowLeft:[-1,0]};
@@ -245,7 +276,9 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     piece.addEventListener("lostpointercapture", e => {
       if (drag && e.pointerId === drag.pointer) {
         piece.classList.remove("is-dragging");
+        const moved = drag.saved;
         drag = null;
+        if (moved) { retain(); feedback(); }
       }
     });
     piece.addEventListener("keydown", e => {

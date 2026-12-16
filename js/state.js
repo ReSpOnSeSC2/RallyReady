@@ -10,6 +10,7 @@
 //                      of existing code that reads `getState().team` keeps working.
 //   • savedSessions  — completed practices (History) + the recent-repeat lookup.
 //   • clubPractices  — saved standalone practices, newest first.
+//   • rotationLineups — named 5–1 lineups and their saved contact positions.
 //   • customDrills[] — coach-authored drills, merged into RR.drills at boot.
 //   • favorites[]    — starred drill ids (coach-wide, not per team).
 //
@@ -36,6 +37,7 @@ RR.state = (function () {
     savedSessions: [],      // completed practices (History) — also feeds the
                             // generator's recent-repeat avoidance + attendance/notes
     clubPractices: [],      // standalone club plans, independent of teams
+    rotationLineups: [],    // owned by a team or saved without a team (teamId null)
     regen: {},              // per-(team|date|slot) "Regenerate" counters
     plannedSessions: {},    // per-(team|date|slot) hand-edited plan snapshots (Today)
     focusOverrides: {},     // per-(team|date|slot) coach-chosen skill focus
@@ -51,6 +53,7 @@ RR.state = (function () {
   };
 
   var listeners = [];
+  var lastSaved = null;
   var current = load();
 
   // Clone via JSON so callers can't mutate internal state through a returned reference.
@@ -122,6 +125,41 @@ RR.state = (function () {
     return Array.isArray(list) && list.every(function (item) { return typeof item === "string"; });
   }
 
+  // State loads before the court model. Check the stored shape here. The
+  // court checks service order, boundaries and overlaps before using a slot.
+  function isRotationLineup(item) {
+    function text(s, max) {
+      return typeof s === "string" && s.length > 0 && s === s.trim() &&
+        !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(s) &&
+        (!max || Array.from(s).length <= max);
+    }
+    var roles = ["S", "OH1", "MB1", "OPP", "OH2", "MB2"];
+    function validRoles(values, max) {
+      return isRecord(values) && Object.keys(values).every(function (role) {
+        return (roles.includes(role) || role === "L") && text(values[role], max);
+      });
+    }
+    if (!isRecord(item) || !text(item.id) || !(item.teamId === null || text(item.teamId)) ||
+        !text(item.name, 48) || !isRecord(item.start) || !Number.isInteger(item.start.r) ||
+        item.start.r < 1 || item.start.r > 6 || typeof item.start.serving !== "boolean" ||
+        typeof item.start.libero !== "boolean" || !isRecord(item.assignment) ||
+        item.assignment.manual !== true || typeof item.assignment.show !== "boolean" ||
+        !validRoles(item.assignment.picks) || !isRecord(item.slots)) return false;
+    var ids = Object.values(item.assignment.picks);
+    if (new Set(ids).size !== ids.length || (item.teamId === null && ids.length)) return false;
+    // A shared copy carries short dot labels, never another team's player IDs.
+    if (item.labels !== undefined && (ids.length || !validRoles(item.labels, 12))) return false;
+    return Object.keys(item.slots).every(function (slot) {
+      var points = item.slots[slot];
+      return /^[1-6][sr][ln]$/.test(slot) && isRecord(points) &&
+        Object.keys(points).length === roles.length && roles.every(function (role) {
+          var xy = points[role];
+          return Array.isArray(xy) && xy.length === 2 && Number.isFinite(xy[0]) &&
+            Number.isFinite(xy[1]) && xy[0] >= 0 && xy[0] <= 9 && xy[1] >= 0 && xy[1] <= 10.5;
+        });
+    });
+  }
+
   // Migrate any older shape forward onto a fresh DEFAULTS copy, scrubbing field
   // types as it goes. load() and importData() both funnel through here, so junk
   // can't reach live state from disk OR from a restored backup file.
@@ -140,6 +178,13 @@ RR.state = (function () {
     state.clubPractices = onlyRecords(state.clubPractices).filter(function (plan) {
       if (!isClubPractice(plan) || clubPracticeIds.has(plan.id)) return false;
       clubPracticeIds.add(plan.id);
+      return true;
+    });
+    var lineupIds = new Set();
+    state.rotationLineups = onlyRecords(state.rotationLineups).filter(function (item) {
+      if (!isRotationLineup(item) || lineupIds.has(item.id)) return false;
+      if (item.teamId !== null && !state.teams.some(function (t) { return t.id === item.teamId; })) return false;
+      lineupIds.add(item.id);
       return true;
     });
     // Custom drills must at least be renderable (a record with a name), and
@@ -171,9 +216,9 @@ RR.state = (function () {
   // Load from localStorage, falling back to DEFAULTS if missing or corrupt.
   function load() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return clone(DEFAULTS);
-      return migrate(JSON.parse(raw));
+      lastSaved = localStorage.getItem(STORAGE_KEY);
+      if (!lastSaved) return clone(DEFAULTS);
+      return migrate(JSON.parse(lastSaved));
     } catch (e) {
       return clone(DEFAULTS);   // corrupt JSON / storage blocked — start clean
     }
@@ -193,11 +238,50 @@ RR.state = (function () {
   // mutation path ends in notify(), so app.js re-checks isSaveFailing() there
   // and shows a persistent "changes aren't saving" banner until a write lands.
   var saveFailed = false;
+  var conflict = false;
 
-  function save() {
+  // A shared link can open in another tab alongside the installed app. When
+  // either tab saves, keep edits made in the other tab to untouched fields.
+  // Refuse competing edits to the same lineup instead of silently replacing it.
+  function reconcile(raw) {
+    var before = lastSaved ? migrate(JSON.parse(lastSaved)) : clone(DEFAULTS);
+    var latest = migrate(JSON.parse(raw));
+    var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    var merged = Object.assign({}, current);
+    Object.keys(latest).forEach(function (key) {
+      if (same(current[key], before[key])) merged[key] = latest[key];
+    });
+    var index = function (rows) { return new Map(rows.map(function (row) { return [row.id, row]; })); };
+    var base = index(before.rotationLineups);
+    var ours = index(current.rotationLineups);
+    var theirs = index(latest.rotationLineups);
+    for (var id of new Set([...base.keys(), ...ours.keys()])) {
+      if (same(base.get(id), ours.get(id))) continue;
+      if (!same(base.get(id), theirs.get(id)) && !same(ours.get(id), theirs.get(id))) return null;
+      if (ours.has(id)) theirs.set(id, ours.get(id));
+      else theirs.delete(id);
+    }
+    merged.rotationLineups = Array.from(theirs.values());
+    if (merged.rotationLineups.some(function (item) {
+      return item.teamId !== null && !merged.teams.some(function (team) { return team.id === item.teamId; });
+    })) return null;
+    return syncMirror(merged);
+  }
+
+  function save(replace) {
+    conflict = false;
     try {
-      capHistory(current);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var next = !replace && raw && raw !== lastSaved ? reconcile(raw) : current;
+      if (!next) {
+        conflict = saveFailed = true;
+        return;
+      }
+      capHistory(next);
+      var json = JSON.stringify(next);
+      localStorage.setItem(STORAGE_KEY, json);
+      current = next;
+      lastSaved = json;
       saveFailed = false;
     } catch (e) {
       saveFailed = true;   // quota full / storage blocked — surfaced by app.js
@@ -280,6 +364,7 @@ RR.state = (function () {
       current.savedSessions = (current.savedSessions || []).filter(function (s) {
         return s.teamId !== id && (s.teamId != null || s.teamName !== gone.name);
       });
+      current.rotationLineups = current.rotationLineups.filter(function (item) { return item.teamId !== id; });
     }
     if (current.activeTeamId === id) current.activeTeamId = (current.teams[0] || {}).id || null;
     syncMirror(current); save(); notify();
@@ -347,11 +432,11 @@ RR.state = (function () {
     return current.clubPractices.some(function (plan) { return plan.id === id; });
   }
 
-  function writeClubPractices(plans) {
-    var previous = current.clubPractices;
-    current.clubPractices = plans;
+  function writeCollection(key, items) {
+    var previous = current[key];
+    current[key] = items;
     save();
-    if (saveFailed) current.clubPractices = previous;
+    if (saveFailed) current[key] = previous;
     notify();
     return !saveFailed;
   }
@@ -359,12 +444,41 @@ RR.state = (function () {
   function saveClubPractice(plan) {
     if (!isClubPractice(plan)) return false;
     if (isClubPracticeSaved(plan.id)) return true;
-    return writeClubPractices([clone(plan)].concat(current.clubPractices));
+    return writeCollection("clubPractices", [clone(plan)].concat(current.clubPractices));
   }
 
   function removeClubPractice(id) {
     if (!isClubPracticeSaved(id)) return true;
-    return writeClubPractices(current.clubPractices.filter(function (plan) { return plan.id !== id; }));
+    return writeCollection("clubPractices", current.clubPractices.filter(function (plan) { return plan.id !== id; }));
+  }
+
+  // Guest lineups stay available if the coach creates a team later.
+  function accessibleLineup(item) {
+    return item.teamId === null || item.teamId === current.activeTeamId;
+  }
+
+  function getRotationLineups() {
+    return clone(current.rotationLineups.filter(accessibleLineup));
+  }
+
+  function saveRotationLineup(item) {
+    if (!isRecord(item)) return false;
+    var items = current.rotationLineups.slice();
+    var index = items.findIndex(function (existing) { return existing.id === item.id; });
+    var previous = items[index];
+    if (previous && !accessibleLineup(previous)) return false;
+    var record = Object.assign({ teamId: previous ? previous.teamId : current.activeTeamId }, item);
+    if (!isRotationLineup(record) || !accessibleLineup(record) ||
+        (previous && previous.teamId !== record.teamId)) return false;
+    if (previous) items[index] = clone(record);
+    else items.unshift(clone(record));
+    return writeCollection("rotationLineups", items);
+  }
+
+  function removeRotationLineup(id) {
+    var items = current.rotationLineups.filter(function (item) { return item.id !== id || !accessibleLineup(item); });
+    if (items.length === current.rotationLineups.length) return false;
+    return writeCollection("rotationLineups", items);
   }
 
   // ---- Backup / restore (no backend — a plain JSON file) --------------------
@@ -388,7 +502,7 @@ RR.state = (function () {
   // them and is refused rather than silently replacing everything with blanks.
   function looksLikeBackup(data) {
     if (!isRecord(data)) return false;
-    var KEYS = ["schemaVersion", "teams", "team", "savedSessions", "clubPractices", "customDrills", "favorites"];
+    var KEYS = ["schemaVersion", "teams", "team", "savedSessions", "clubPractices", "rotationLineups", "customDrills", "favorites"];
     return KEYS.some(function (k) { return Object.prototype.hasOwnProperty.call(data, k); });
   }
 
@@ -410,7 +524,7 @@ RR.state = (function () {
 
       var before = current;
       current = migrate(data);
-      save();
+      save(true);
       if (saveFailed) {
         // The imported state didn't fit (or storage is blocked). Put the old
         // state back — disk still holds it — so nothing is half-imported.
@@ -452,6 +566,7 @@ RR.state = (function () {
     subscribe: subscribe,
     genId: genId,
     isSaveFailing: isSaveFailing,
+    hasSaveConflict: function () { return conflict; },
     // multi-team
     getTeams: getTeams,
     getActiveTeamId: getActiveTeamId,
@@ -471,6 +586,9 @@ RR.state = (function () {
     isClubPracticeSaved: isClubPracticeSaved,
     saveClubPractice: saveClubPractice,
     removeClubPractice: removeClubPractice,
+    getRotationLineups: getRotationLineups,
+    saveRotationLineup: saveRotationLineup,
+    removeRotationLineup: removeRotationLineup,
     // backup
     exportData: exportData,
     importData: importData

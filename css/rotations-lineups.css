@@ -1,0 +1,71 @@
+/* Keep the active lineup and its two everyday actions in the title area. */
+.rt-intro > div:first-child { min-width:0; }
+.rl-bar { display:flex; align-items:center; gap:6px; margin-top:8px; min-width:0; }
+.rl-bar > button {
+  gap:6px; min-height:41px; padding:7px 12px; color:var(--rt-ink); background:var(--surface);
+  font-size:14px; font-weight:750; border:1px solid var(--rt-line);
+}
+.rl-bar .rl-library { color:var(--rt-green); background:color-mix(in srgb,var(--rt-green) 8%,var(--surface)); }
+.rl-bar .rl-library span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rl-bar .rl-save, .rl-bar .rl-share, .rl-bar .rl-exit { flex:none; }
+.rl-bar .rl-share { color:var(--rt-em); }
+.rl-bar.is-shared .rl-save { background:var(--rt-ink); color:var(--rt-bg); }
+.rl-bar.is-shared .rl-library:before { content:"Shared"; font-size:11px; text-transform:uppercase; letter-spacing:.035em; }
+html[lang=ro] .rl-bar.is-shared .rl-library:before { content:"Primit"; }
+.rl-bar.is-shared .rl-library .rt-icon:first-child { display:none; }
+.rl-notice:empty, .rl-feedback:empty, .rl-panel [hidden] { display:none; }
+.rl-notice, .rl-feedback, .rl-panel .rl-warning { font-size:14px; font-weight:700; color:var(--rt-em); }
+.rl-notice { padding-top:10px; }
+.rl-warning { background:var(--rt-cue); padding:10px 12px 0; border-radius:10px; }
+.rl-review { min-height:40px; text-align:left; text-decoration:underline; font-size:14px; }
+.rt-choice.has-setup { position:relative; }
+.rt-choice.has-setup:after {
+  content:"✓"; display:grid; place-items:center; position:absolute; top:-5px; right:-4px; width:19px; height:19px;
+  font-size:12px; line-height:1; font-weight:850; color:#fff; border-radius:50%; background:#087466; border:2px solid var(--rt-bg);
+}
+.rl-panel, .rl-form, .rl-form label, .rl-starting, .rl-choices {
+  display:grid; gap:12px; grid-template-columns:minmax(0,1fr);
+}
+.rl-panel { font-size:15px; overflow-wrap:anywhere; }
+.rl-panel .rl-title { font-size:20px; letter-spacing:-.025em; }
+.rl-form label, .rl-starting { font-weight:750; gap:5px; }
+.rl-panel input[type=text], .rl-panel select {
+  width:100%; max-width:100%; min-width:0; min-height:46px; border-radius:10px;
+  background:var(--surface); color:var(--rt-ink); padding:9px 12px; text-overflow:ellipsis;
+  border:1px solid var(--rt-line); font:600 16px/1.2 var(--font-stack);
+}
+.rl-panel .rl-feedback { color:var(--rt-em); }
+.rl-actions, .rl-included, .rl-players, .rl-row, .rl-include { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.rl-include { cursor:pointer; min-height:44px; font-weight:720; gap:10px; }
+.rl-include input { width:21px; height:21px; accent-color:#087466; }
+.rl-players span { display:inline-flex; align-items:center; gap:5px; padding-right:5px; font-weight:650; font-size:14px; }
+.rl-players b {
+  display:grid; place-items:center; width:36px; height:36px; font-size:12px; border-radius:50%;
+  background:var(--rt-role); color:var(--rt-role-ink);
+}
+.rl-included { max-height:18vh; overflow:auto; }
+.rl-included span { padding:6px 9px; border-radius:8px; background:var(--rt-soft); font-weight:670; font-size:13px; }
+.rl-choices { gap:8px; }
+.rl-choice { justify-content:space-between; padding:11px 14px; text-align:left; border:1px solid var(--rt-line); }
+.rl-choice b { font-size:16px; }
+.rl-choice small { display:block; margin-top:4px; font-size:13px; font-weight:600; color:var(--rt-muted); }
+.rl-choice[aria-current=true] { border-color:var(--rt-green); color:var(--rt-green); }
+.rl-actions > button { flex:auto; }
+.rl-actions button:not(.rt-button), .rl-row button { min-height:42px; background:var(--rt-soft); padding:6px 12px; font-size:14px; }
+.rl-actions .rl-remove, .rl-actions .rl-confirm { color:var(--rt-red); }
+.rl-slots { max-height:32vh; overflow:auto; }
+.rl-row { padding:6px 0; border-top:1px solid var(--rt-line); }
+.rl-row span { flex:1 1 135px; font-size:14px; font-weight:660; }
+.rl-row button { color:var(--rt-green); }
+.rl-row .rl-resume { color:var(--rt-em); }
+@media (max-width:650px) {
+  .rl-bar { grid-row:2; grid-column:1/-1; margin-top:3px; }
+  .rl-bar .rl-library { flex:1; }
+  .rl-bar > button { padding-inline:9px; font-size:13px; gap:5px; }
+}
+@media (max-width:365px) {
+  .rl-bar > button { padding-inline:7px; }
+  .rl-bar .rl-share .rt-icon, .rl-bar .rl-library .rt-icon:first-child { display:none; }
+  .rl-bar.is-shared .rl-library:before { content:none; }
+  .rl-row span { flex-basis:100%; }
+}

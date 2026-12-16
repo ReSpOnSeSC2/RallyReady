@@ -511,6 +511,83 @@ function checkSavedSetups() {
 }
 checkSavedSetups();
 
+// Reopen the setup module with only browser storage surviving the session.
+// The editor may resume a fault, but the lesson must keep its last valid save.
+function checkRotationSessions() {
+  stored.clear();
+  const filename = path.join(root, "js", "rotations-setups.js");
+  const source = fs.readFileSync(filename, "utf8");
+  function reopen(localStorage = context.localStorage) {
+    const page = { localStorage, RR: { rotations: model, rotationsPractice: RR.rotationsPractice } };
+    page.window = page;
+    vm.runInNewContext(source, page, { filename });
+    return page.RR.rotationsSetups;
+  }
+  const receive = [5, false, true], serve = [6, true, true];
+  const view = { r:5, serving:false, libero:true, phase:1, track:"OPP", paths:false, showZones:false };
+  const first = reopen();
+  const initial = first.restore();
+  assert.equal(initial.r, 1);
+  assert.equal(initial.phase, 0);
+  const edited = first.load(...receive);
+  edited.by(6).steps[1] = [5.9, 7.75];
+  assert.equal(first.save(...receive, edited), true);
+  first.remember({ ...view, example:true });
+  edited.by(6).steps[1] = [5.9, 1];
+  assert.equal(first.writeDraft(...receive, edited, "OPP"), true);
+  const other = first.load(...serve);
+  other.by(1).steps[1] = [7, 10.5];
+  assert.equal(first.writeDraft(...serve, other, "MB2"), true);
+
+  const second = reopen();
+  const resumed = second.restore();
+  for (const [key, value] of Object.entries(view)) assert.equal(resumed[key], value, "Restore " + key);
+  assert.ok(!resumed.example, "A temporary comparison cannot hide my setup");
+  const draft = second.readDraft(...receive);
+  assert.equal(draft.role, "OPP");
+  assert.deepEqual(Array.from(draft.f.by(6).steps[1]), [5.9, 1]);
+  assert.equal(second.save(...receive, draft.f), false, "A fault stays in the editor");
+  assert.deepEqual(Array.from(second.load(...receive).by(6).steps[1]), [5.9, 7.75]);
+  for (const slot of [[4, false, true], [5, true, true], [5, false, false]]) {
+    assert.equal(second.readDraft(...slot), null, "Separate draft for " + slot);
+  }
+  for (const xy of [[-1, 5], [9.1, 5], [4, -1], [4, 9.1], [NaN, 1]]) {
+    draft.f.by(6).steps[1] = xy;
+    assert.equal(second.writeDraft(...receive, draft.f, "OPP"), false, "Reject malformed draft " + xy);
+  }
+  const server = second.readDraft(...serve);
+  assert.equal(server.role, "MB2");
+  assert.equal(server.f.by(1).label, "L");
+  assert.deepEqual(Array.from(server.f.by(1).steps[1]), [7, 10.5]);
+  assert.ok(!second.load(...serve).custom, "Even a legal draft needs an explicit save");
+  const deny = () => { throw new Error("Storage unavailable"); };
+  const blocked = reopen({ ...context.localStorage, setItem:deny, removeItem:deny });
+  assert.equal(blocked.save(...serve, server.f), false);
+  assert.equal(blocked.clearDraft(...receive), false);
+  assert.equal(blocked.writeDraft(...serve, server.f, server.role), false);
+  const third = reopen();
+  assert.ok(third.readDraft(...serve), "A failed save retains the draft");
+  assert.equal(third.save(...serve, server.f), true);
+  assert.equal(third.readDraft(...serve), null);
+  assert.deepEqual(Array.from(third.readDraft(...receive).f.by(6).steps[1]), [5.9, 1]);
+  assert.equal(third.clearDraft(...receive), true);
+  assert.equal(third.readDraft(...receive), null);
+  assert.equal(third.load(...receive).custom, true, "Discard keeps the last save");
+  const original = model.formation(...receive);
+  assert.equal(third.writeDraft(...receive, original, "OPP"), true);
+  assert.equal(third.save(...receive, original), true);
+  const fourth = reopen();
+  assert.ok(!fourth.load(...receive).custom, "Reset restores the example");
+  assert.equal(fourth.readDraft(...receive), null, "Reset clears its draft");
+  assert.deepEqual(Array.from(fourth.load(...serve).by(1).steps[1]), [7, 10.5], "Other saves survive reset");
+  for (const getItem of [deny, () => "{invalid", () => '{"r":7,"phase":-1,"track":"L"}']) {
+    const fallback = reopen({ ...context.localStorage, getItem });
+    assert.equal(fallback.readDraft(...receive), null);
+    assert.deepEqual({ ...fallback.restore() }, { ...initial });
+  }
+}
+checkRotationSessions();
+
 // The existing Position Coaching screens must use this same R1. L replaces
 // MB2 and DS substitutes for OH2 only in their respective example diagrams.
 assert.equal(RR.positions.LIST.length, 6);
@@ -584,4 +661,4 @@ function checkRoster() {
   assert.deepEqual(removed, [c]);
 }
 checkRoster();
-console.log("5–1 rotations passed for 24 examples, 24 saved setups, roster assignments, practice moves, 144 bilingual lesson steps, six position guides and six drill diagrams.");
+console.log("5–1 rotations passed for 24 examples, 24 saved setups, session and draft recovery, roster assignments, practice moves, 144 bilingual lesson steps, six position guides and six drill diagrams.");

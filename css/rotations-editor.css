@@ -69,6 +69,9 @@
 .re-buttons .re-play:not(:disabled) { background:var(--rt-brand); color:#132238; }
 .re-side .re-message { font-size:13px; font-weight:660; color:var(--rt-muted); margin-top:6px; }
 .re-side .re-message.has-error { color:var(--rt-red); }
+.re-progress { display:flex; align-items:center; gap:10px; }
+.re-discard { color:var(--rt-em); margin-left:auto; min-height:42px; font-size:13px; flex:none; }
+.re-discard[hidden] { display:none; }
 .re-adjust { display:flex; align-items:center; gap:5px; margin:8px 0; }
 .re-adjust b { font-size:14px; margin-right:auto; }
 .re-adjust button { width:40px; height:40px; background:var(--rt-soft); }
