@@ -12,13 +12,23 @@ function page() {
     setItem: (key, value) => store.set(key, value),
     removeItem: key => store.delete(key)
   };
-  const context = vm.createContext({TextEncoder, TextDecoder, atob, btoa, localStorage});
+  const context = vm.createContext({TextEncoder, TextDecoder, atob, btoa, localStorage, location:{hash:"#rotations"}});
   context.window = context;
-  for (const file of ["rotations", "rotations-practice", "rotations-setups", "rotations-link"]) {
+  for (const file of ["rotations", "rotations-practice", "rotations-setups", "rotations-link", "rotations-lineups"]) {
     const filename = path.join(__dirname, "..", "js", file + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, {filename});
   }
-  return context.RR;
+  const rr = context.RR;
+  // Exercise the real board controller without rendering its toolbar.
+  rr.openBoard = (hash = "#rotations") => {
+    context.location.hash = hash;
+    const stub = () => ({classList:{add(){}}});
+    rr.ui = {h:stub};
+    rr.state = {getState:() => ({}), getRotationLineups:() => []};
+    rr.rotationsRoster = stub;
+    return rr.rotationsLineups({t:en => en}, {icon:stub, btn:stub, txt:stub});
+  };
+  return rr;
 }
 const {rotations:model, rotationsLink:{encode}} = page();
 const {decode} = page().rotationsLink;
@@ -53,6 +63,30 @@ assert.deepEqual(plain(decode(token)), copy);
 
 const preferred = {1:"1rl", 2:"2sn", 3:"3rn", 4:"4rl", 5:"5rl", 6:"6sl"};
 const guides = {1:"S", 2:"OH1", 3:"MB1", 4:"OPP", 5:"OH2", 6:"MB2"};
+{
+  const device = page();
+  const court = device.openBoard();
+  assert.deepEqual(plain(court.guides), {});
+  court.setGuide(3, "OH1", preferred);
+  for (let r = 1; r <= 6; r++) {
+    assert.equal(court.guides[r], r === 2 ? model.lineup(2)[3] : "OH1",
+      "Lines follow the player across rotations, except when serving");
+  }
+  court.setGuide(4, "MB1");
+  const reopened = device.openBoard();
+  assert.deepEqual(plain(reopened.guides), plain(court.guides), "Each tab keeps its player after reopening");
+  const shared = device.openBoard("#rotations/" + encode({...example, ...court.boardSet()}));
+  assert.deepEqual(plain(shared.guides), plain(court.guides));
+  shared.setGuide(5);
+  assert.deepEqual(plain(shared.guides), {}, "One switch turns all six off");
+  assert.deepEqual(plain(device.openBoard().guides), plain(court.guides), "A preview cannot change the sender's board");
+  reopened.setGuide(1);
+  assert.deepEqual(plain(device.openBoard().guides), {}, "Off persists across rotations and reloads");
+  const old = device.openBoard("#rotations/" + encode({...example, guides:{3:"OH2", 4:"MB1"}}));
+  assert.equal(Object.keys(old.guides).length, 6, "Older links with some lines on work across all six rotations");
+  assert.equal(old.guides[3], "OH2");
+  assert.equal(old.guides[4], "MB1");
+}
 for (const settings of [{preferred}, {guides}, {preferred:{4:"4rl", 5:"5sn"}, guides:{3:"OH2", 5:"MB2"}}, {preferred, guides}]) {
   for (const lineup of [example, copy]) {
     const link = encode({...lineup, ...settings});

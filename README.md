@@ -110,8 +110,9 @@ The lesson uses an example team, so you can start before creating a roster.
    Turn on **Lines** and tap a dot to see which teammates that player must
    stay beside, in front of or behind until the serve is hit. Each T points
    to one of those teammates. **Details** opens the selected player's job.
-   Lines replace movement arrows until contact, then disappear. RallyReady
-   remembers the switch and selected player for each rotation.
+   The **Lines** switch stays on across R1–R6. RallyReady remembers
+   which player you picked in each rotation. The lines disappear after
+   contact and return for the next rotation. Toggle them off once for all six.
    **Check order** compares feet one pair at a time. The overhead dots show
    role codes. Toggle **Zones** for starting positions or **Rows** to see who
    is front or back after contact. In **Move players**, drag a dot or select one and tap a

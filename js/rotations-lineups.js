@@ -31,13 +31,32 @@ RR.rotationsLineups = function (guide, helpers) {
   const setups = item ? store.forLineup(item, shared ? null : commit) : store;
   const roster = RR.rotationsRoster(guide, item, commit);
   const state = shared ? store.initial(item.start) : setups.restore();
-  const guides = setups.guides();
+  // One Lines switch for the whole set. Keep separate player choices so
+  // returning to a rotation still highlights the player the coach picked.
+  const selected = setups.guides();
+  const guides = {};
+  function showLines(role, preferred = setups.bundle(state).preferred) {
+    for (let r = 1; r <= 6; r++) {
+      const lineup = RR.rotations.lineup(r);
+      const serving = store.situation(preferred[r]).serving;
+      // A server has no overlap comparisons. Start on a court player instead.
+      guides[r] = selected[r] || (serving && role === lineup[1] ? lineup[3] : role);
+    }
+  }
+  // Earlier saves and links may have only one or two rotations marked.
+  const initialRole = selected[state.r] || Object.values(selected)[0];
+  if (initialRole) showLines(initialRole);
   const boardSet = () => ({...setups.bundle(state), guides});
   const startFor = set => store.situation(set.preferred[item?.start.r || 1]);
-  function setGuide(r, role) {
+  function setGuide(r, role, preferred) {
     if (guides[r] === role) return true;
-    if (role) guides[r] = role;
-    else delete guides[r];
+    if (role) {
+      selected[r] = role;
+      if (guides[r]) guides[r] = role;
+      else showLines(role, preferred);
+    } else {
+      for (const key of Object.keys(guides)) delete guides[key];
+    }
     // Students can explore a link without writing into their own lineup.
     return shared || setups.setGuides(guides);
   }

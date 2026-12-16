@@ -33,10 +33,10 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     if (drag) return;
     state.guides = !state.guides;
     const role = state.guides && state.serving && active.zone === 1 ? f.by(3).role : active.role;
-    setGuide(state.r, state.guides ? role : undefined);
+    setGuide(state.r, state.guides ? role : undefined, choices);
     select(role);
     onEdit(selection());
-  });
+  }, t("Overlap lines · R1–R6", "Limite de poziție · R1–R6"));
   const libero = btn("re-libero", "Libero", () => setup({libero:!state.libero}));
   const reset = btn("re-reset", [icon("rotate",17), t("Reset", "Refă")], () => {
     remember();
@@ -107,8 +107,8 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
           "Apasă Urme pentru a vedea poziția picioarelor la serviciu. Centrul punctului reprezintă centrul unei poziții de 80 cm lățime și 26 cm adâncime. Zona verde arată unde se poate afla centrul poziției cu ceilalți cinci pe loc.")),
         txt("p", t("Use the 5 cm buttons for tight spots. Green checks only the selected player’s feet and order. Watch for spacing tips and faults elsewhere. The board shows the first 1.5 m behind the end line. The service zone extends to the end of the free zone.",
           "Folosește butoanele de 5 cm pentru spații mici. Verdele verifică doar picioarele și ordinea jucătorului ales. Verifică distanțele și celelalte greșeli. Terenul arată primii 1,5 m din spatele liniei de fund. Zona de serviciu se întinde până la capătul zonei libere.")),
-        txt("p", t("Turn Lines on for this rotation and tap a player. Each T marks a teammate she must stay in order with until the serve is hit.",
-          "Activează Limite pentru această rotație și alege un jucător. Fiecare T marchează un coechipier față de care trebuie păstrată ordinea până la lovirea mingii.")),
+        txt("p", t("Turn on Lines once for R1–R6. Tap a player to see which teammates she cannot cross before the serve.",
+          "Opțiunea Limite rămâne activă când treci de la o rotație la alta. Alege un jucător pentru a vedea de cine nu poate trece înainte de serviciu.")),
         txt("p", t("Set up each tab, then save R1–R6 once. Each rotation opens with its own serving and libero choices. Share sends the whole set in one link.",
           "Pregătește fiecare rotație, apoi salvează R1–R6 o singură dată. Fiecare rotație păstrează opțiunile de serviciu și libero. Trimite tot setul printr-un singur link.")),
         txt("p", t("Resume a draft on this device after closing. Save to use it in playback and shared links. Discard draft returns to your last save. Reset previews the example until you save the reset.",
@@ -242,8 +242,6 @@ RR.rotationsEditor = function (body, lesson, guide, helpers) {
     scenarios.forEach((button,i) => pressed(button, !!i === state.serving));
     pressed(libero, state.libero);
     pressed(lines, state.guides);
-    lines.title = t("Overlap lines · R", "Linii de poziție · R") + state.r;
-    lines.setAttribute("aria-label", lines.title);
     for (const [i, p] of f.players.entries()) {
       const person = guide.players[p.label];
       RR.rotationsBadge(roster[i], p.label, person);

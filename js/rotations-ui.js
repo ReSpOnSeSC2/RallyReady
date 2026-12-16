@@ -64,8 +64,8 @@ RR.rotationsUI = (function () {
       setGuide(state.r, role);
       change({track:role, phase:state.phase});
     });
-    function setGuide(r, role) {
-      if (!library.setGuide(r, role)) library.notice.textContent = t(
+    function setGuide(r, role, preferred) {
+      if (!library.setGuide(r, role, preferred)) library.notice.textContent = t(
         "Lines changed for now. Couldn’t save the setting on this device.",
         "Liniile s-au schimbat temporar. Nu am putut salva opțiunea pe dispozitiv.");
     }
@@ -144,7 +144,7 @@ RR.rotationsUI = (function () {
       const enable = !state.guides || state.phase === 2;
       setGuide(state.r, enable ? track : undefined);
       change({track:enable ? track : state.track, phase:state.phase === 2 ? 1 : state.phase});
-    });
+    }, t("Overlap lines · R1–R6", "Limite de poziție · R1–R6"));
     const instruction = h("div", {class:"rt-limit", hidden:true}, [
       h("span", {role:"status"}), btn("rt-details", t("Details", "Detalii"), () => showPlayer(state.track))
     ]);
@@ -356,8 +356,6 @@ RR.rotationsUI = (function () {
       scenario.forEach((b, i) => pressed(b, !!i === serving));
       paths.setAttribute("aria-checked", String(state.paths && !showing));
       libero.setAttribute("aria-checked", String(state.libero));
-      lines.title = t("Overlap lines · R", "Linii de poziție · R") + r;
-      lines.setAttribute("aria-label", lines.title);
       pressed(lines, showing);
       zones.lastChild.textContent = phase === 2 ? t("Rows", "Linii") : t("Zones", "Zone");
       zones.title = phase === 2 ? t("Show row eligibility", "Arată liniile") : t("Show starting zones", "Arată zonele inițiale");
